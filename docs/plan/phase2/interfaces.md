@@ -64,7 +64,7 @@ Enables and clears come from the hazard unit (section 3):
 | `StallF`, `StallD`, `StallE`, `StallM` | out | 1 | hold PC / IF/ID / ID/EX / EX/MEM |
 | `FlushD`, `FlushE`, `FlushW` | out | 1 | clear IF/ID / ID/EX / MEM/WB |
 
-**Forwarding muxes (B, in EX).** `ForwardAE` selects the source of `SrcAE`, `ForwardBE` the source of the forwarded `RD2E`. That forwarded value feeds the `ALUSrc` mux (`SrcBE`), `WriteDataE` (store data) and the branch unit.
+**Forwarding muxes (B, in EX).** Wire the selected register operands to `held_operands.ForwardedAE` and `ForwardedBE`, before the PC/immediate selects. Connect `clk`, `rst` and `StallE`. Use its outputs `OperandAE` and `OperandBE` for the branch comparison and the register inputs to both ALU source muxes. `OperandBE` also supplies store data. Both operands pass straight through during normal execution. The first cache-wait edge saves them so that a value forwarded from WB survives the WB bubble until EX advances.
 
 **Rules**
 
@@ -72,11 +72,13 @@ Enables and clears come from the hazard unit (section 3):
 - **Load-use:** `MemReadE && RdE != 0 && (RdE == Rs1D || RdE == Rs2D)` → `StallF = StallD = 1`, `FlushE = 1`. It may stall when the instruction in ID does not really read `rs2`. That costs speed, not correctness.
 - **Mispredict:** `MispredictE` → `FlushD = FlushE = 1`.
 - **Memory stall:** `MemBusyM` → `StallF = StallD = StallE = StallM = 1` and `FlushW = 1` (the instruction in MEM has not finished, so WB gets a bubble).
-- **Priority: `MemBusyM` > `MispredictE` > load-use.** While `MemBusyM` is high no flush takes effect and the branch in EX waits with everything else. `MispredictE` cancels a load-use stall in the same cycle.
+- **Priority: `MemBusyM` > `MispredictE` > load-use.** While `MemBusyM` is high, keep `FlushD` and `FlushE` low and `FlushW` high. The branch stays in EX until the PC can accept its redirect. `MispredictE` cancels a load-use stall in the same cycle.
 
 ## 4. Mispredict and redirect (A, in EX) and `pc_top` (C, in IF)
 
 **In EX**
+
+Instantiate `redirect_unit` with the stage-suffixed signals below, plus `MemBusyM`. Its `UpdateEn` output connects to the predictor in section 6. With prediction disabled, tie `PredTakenE` and `PredTargetE` low.
 
 ```
 PCTargetE    = PCE + ImmExtE                                       // adder in EX (B), moved here from pc_top
@@ -131,8 +133,30 @@ An instruction that was predicted taken but is not a taken jump or branch (a tab
 - A store takes effect at the clock edge that ends a cycle with `MemBusy = 0`.
 - No `MemRead` and no `MemWrite` → never busy.
 - `funct3` behaves exactly as in `data_mem`, so the cache and the reference give identical results.
+- Aligned accesses only: `lw`/`sw` addresses are multiples of 4, `lh`/`lhu`/`sh` multiples of 2. Misaligned accesses are not supported.
 
-**`main_mem`** (C): the slow memory behind the cache. Parameter `LATENCY` (cycles per line fill). Loads `data.hex` at `0x10000`, as `data_mem` does today. Its port list towards the cache is agreed between C and D on Wed 25 Nov and added here.
+**`main_mem`** (C): the slow memory behind the cache. Parameter `LATENCY` (cycles per request). Loads `data.hex` at `0x10000`, as `data_mem` does today. The pipeline never sees it: only `data_cache` talks to it, for a **load miss** (fetch one 16-byte line) and for **every store** (write-through).
+
+Port names are taken from `data_cache.sv` on the `cache` branch. Confirmed by C + D (28 Nov). Directions are from `main_mem`'s side; `data_cache` has the same ports with the directions reversed.
+
+| Port | Dir | Width | Notes |
+|---|---|---|---|
+| `clk`, `rst` | in | 1 | `rst` cancels any request in progress. It does not clear the memory |
+| `ReadReq` | in | 1 | the cache wants a line (load miss) |
+| `ReadAddr` | in | 32 | start of the line, bottom 4 bits 0 (a load from `0x104` asks for `0x100`) |
+| `ReadDone` | out | 1 | the line is ready. High for one cycle |
+| `ReadLine` | out | 128 | the 16 bytes. `ReadLine[8i+7:8i]` = byte `ReadAddr + i`, so byte 0 is in `[7:0]` (matches the cache's `line[offset*8 +: 8]`) |
+| `WriteReq` | in | 1 | the cache is sending a store through |
+| `WriteAddr` | in | 32 | byte address of the store, not rounded to a line |
+| `WriteData` | in | 32 | store data, low bytes used for `sb`/`sh` |
+| `WriteFunct3` | in | 3 | `000` sb · `001` sh · `010` sw, same as `data_mem`, so only the stored bytes change |
+| `WriteDone` | out | 1 | the store is in memory. High for one cycle |
+
+**Handshake (agreed by C + D)**
+
+- **M1** `ReadReq` and `WriteReq` stay high until their `Done`, and `ReadAddr`/`WriteAddr`/`WriteData`/`WriteFunct3` stay steady meanwhile. `main_mem` counts from the first cycle it sees the request, and does not restart the count while the request stays high.
+- **M2** `Done` comes `LATENCY` cycles after that first cycle, from a register. `LATENCY = 0` behaves as 1 (`Done` the next cycle), so there is no combinational path from `Req` to `Done`.
+- **M3** At most one request at a time: the cache never raises `ReadReq` and `WriteReq` together.
 
 ## 6. Predictor ↔ pipeline (C, used by A and B)
 
@@ -144,7 +168,7 @@ An instruction that was predicted taken but is not a taken jump or branch (a tab
 | `PCF` | in | 32 | fetch address |
 | `PredTakenF` | out | 1 | |
 | `PredTargetF` | out | 32 | |
-| `UpdateEn` | in | 1 | `BranchE \| JumpE` (`jalr` is not predicted) |
+| `UpdateEn` | in | 1 | `BranchE \| JumpE` when EX advances (`!MemBusyM`). A held branch trains once, on release. JALR never trains the predictor. |
 | `UpdatePC` | in | 32 | `PCE` |
 | `UpdateTaken` | in | 1 | `TakenE` |
 | `UpdateTarget` | in | 32 | `PCTargetE` |

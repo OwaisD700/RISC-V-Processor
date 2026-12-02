@@ -1,4 +1,4 @@
-// Check the program counter's reset, clock timing and address calculations
+// Check the program counter's reset, clock timing
 #include "base_testbench.h"
 
 #include <cstdint>
@@ -12,12 +12,13 @@ protected:
     {
         top->clk = 0;
         top->rst = 0;
-        top->PCSrc = 0;
-        top->ImmExt = 0;
-        top->ALUResult = 0;
+        top->en = 1;
+        top->Mispredict = 0;
+        top->RedirectPC = 0;
+        top->PredTaken = 0;
+        top->PredTarget = 0;
     }
 
-    // Give each test a known PC of zero by asserting and releasing reset
     void SetUp() override
     {
         BaseTestbench::SetUp();
@@ -68,24 +69,30 @@ TEST_F(PcTestbench, AsynchronousResetBetweenClockEdges)
     EXPECT_EQ(top->PC, RESET + 0u);
 }
 
-// While reset is asserted, neither a branch nor a normal step may advance the PC
+// While reset is asserted, neither a redirect nor a predicted target may move the PC
 TEST_F(PcTestbench, ResetHasPriorityOverBothPcPaths)
 {
     clockCycle();
     ASSERT_EQ(top->PC, RESET + 4u);
 
-    top->PCSrc = 1;
-    top->ImmExt = 24;
+    // redirect path while in reset
+    top->Mispredict = 1;
+    top->RedirectPC = RESET + 24u;
     top->rst = 1;
     top->eval();
     EXPECT_EQ(top->PC, RESET + 0u);
     clockCycle();
     EXPECT_EQ(top->PC, RESET + 0u);
 
-    top->PCSrc = 0;
+    // predicted path while in reset
+    top->Mispredict = 0;
+    top->PredTaken = 1;
+    top->PredTarget = RESET + 0x100u;
     clockCycle();
     EXPECT_EQ(top->PC, RESET + 0u);
 
+    // release reset with no redirect or prediction: normal step
+    top->PredTaken = 0;
     top->rst = 0;
     top->eval();
     EXPECT_EQ(top->PC, RESET + 0u);
@@ -93,55 +100,75 @@ TEST_F(PcTestbench, ResetHasPriorityOverBothPcPaths)
     EXPECT_EQ(top->PC, RESET + 4u);
 }
 
-// The normal path advances by four bytes regardless of the immediate input
-TEST_F(PcTestbench, SequentialPathAddsFourAndIgnoresImmediate)
+// With both selects low, PC steps by 4 whatever is on the redirect and predicted-target inputs
+TEST_F(PcTestbench, SequentialPathIgnoresRedirectAndPredictionData)
 {
-    const std::uint32_t immediates[] = {0u, 12u, 0xfffffffcu, 0x12345678u};
-    const std::uint32_t expected[] = {4u, 8u, 12u, 16u};
+    const std::uint32_t junk[] = {0u, 12u, 0xfffffffcu, 0x12345678u};
 
-    top->PCSrc = 0;
+    top->Mispredict = 0;
+    top->PredTaken = 0;
+
+    // junk on RedirectPC
     for (unsigned int i = 0; i < 4; ++i)
     {
         SCOPED_TRACE(i);
-        top->ImmExt = immediates[i];
+        top->RedirectPC = junk[i];
         clockCycle();
-        EXPECT_EQ(top->PC, RESET + expected[i]);
+        EXPECT_EQ(top->PC, RESET + 4u*(i+1));
+    }
+
+    // junk on PredTarget
+    top->RedirectPC = 0;
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        SCOPED_TRACE(i);
+        top->PredTarget = junk[i];
+        clockCycle();
+        EXPECT_EQ(top->PC, RESET + 16u + 4u*(i+1));
     }
 }
 
-// Branch offsets are added to the current PC in bytes, including backwards and zero steps
-TEST_F(PcTestbench, BranchesUsePositiveNegativeAndZeroByteOffsets)
+// Mispredict loads RedirectPC as an absolute address on the next rising edge
+TEST_F(PcTestbench, Redirect)
 {
-    top->PCSrc = 1;
-    top->ImmExt = 16;
+    top->Mispredict = 1;
+    top->RedirectPC = 0x12345678u; 
+    top->eval();
+    EXPECT_EQ(top->PC, RESET);
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x12345678u);
+
+    
+    top->RedirectPC = 0x11111111u;
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x11111111u);
+
+
+    top->RedirectPC = RESET + 16u;
     clockCycle();
     EXPECT_EQ(top->PC, RESET + 16u);
 
-    top->ImmExt = 12;
+    // target equal to current PC
+    top->RedirectPC = RESET + 16u;
     clockCycle();
-    EXPECT_EQ(top->PC, RESET + 28u);
+    EXPECT_EQ(top->PC, RESET + 16u);
 
-    top->ImmExt = 0xfffffff8u; // Minus eight bytes
+    // PC continues incrementing by 4u when Mispredict is low
+    top->Mispredict = 0;
     clockCycle();
     EXPECT_EQ(top->PC, RESET + 20u);
-
-    top->ImmExt = 0;
-    clockCycle();
-    EXPECT_EQ(top->PC, RESET + 20u);
-
-    top->ImmExt = 4;
-    clockCycle();
-    EXPECT_EQ(top->PC, RESET + 24u);
 }
 
-// Changing branch inputs or lowering the clock must not update the stored address
+// Changing redirect or prediction inputs, or lowering the clock, must not update the stored PC
 TEST_F(PcTestbench, HoldsWithoutRisingEdgeIncludingFallingEdge)
 {
     clockCycle();
     ASSERT_EQ(top->PC, RESET + 4u);
 
-    top->PCSrc = 1;
-    top->ImmExt = 12;
+    top->Mispredict = 1;
+    top->RedirectPC = RESET + 100u;
+    top->PredTaken = 1;
+    top->PredTarget = RESET + 50u;
     top->eval();
     EXPECT_EQ(top->PC, RESET + 4u);
     top->eval();
@@ -149,67 +176,136 @@ TEST_F(PcTestbench, HoldsWithoutRisingEdgeIncludingFallingEdge)
 
     top->clk = 1;
     top->eval();
-    ASSERT_EQ(top->PC, RESET + 16u);
+    ASSERT_EQ(top->PC, RESET + 100u);
 
-    top->ImmExt = 0xfffffffcu;
+    top->RedirectPC = 0xfffffffcu;
     top->eval();
-    EXPECT_EQ(top->PC, RESET + 16u);
-    top->PCSrc = 0;
+    EXPECT_EQ(top->PC, RESET + 100u);
+    top->Mispredict = 0;
+    top->PredTaken = 0;
     top->eval();
-    EXPECT_EQ(top->PC, RESET + 16u);
+    EXPECT_EQ(top->PC, RESET + 100u);
 
     top->clk = 0;
     top->eval();
-    EXPECT_EQ(top->PC, RESET + 16u);
+    EXPECT_EQ(top->PC, RESET + 100u);
     top->clk = 1;
     top->eval();
-    EXPECT_EQ(top->PC, RESET + 20u);
+    EXPECT_EQ(top->PC, RESET + 104u);
 }
 
-// Address arithmetic wraps around when it passes either end of the 32-bit range
-TEST_F(PcTestbench, ArithmeticWrapsAtThirtyTwoBits)
+// PC + 4 wraps around to 0 at the top of the 32-bit address range
+TEST_F(PcTestbench, PcPlus4WrapsAtThirtyTwoBits)
 {
-    top->PCSrc = 1;
-    top->ImmExt = 0x40400000u;  // RESET + this overflows past the top
+    // redirect to the last word address
+    top->Mispredict = 1;
+    top->RedirectPC = 0xfffffffcu;  
     clockCycle();
-    EXPECT_EQ(top->PC, 0x00000000u);    // where did it land?
+    EXPECT_EQ(top->PC, 0xfffffffcu);
+    EXPECT_EQ(top->PCPlus4, 0x00000000u);
 
-    top->ImmExt = 0xfffffffcu;  // minus four from there
+    top->Mispredict = 0;
     clockCycle();
-    EXPECT_EQ(top->PC, 0xfffffffcu);    // wraps backwards to...?
-
-    top->PCSrc = 0;             // normal step, PC + 4
-    clockCycle();
-    EXPECT_EQ(top->PC, 0x00000000u);    // wraps forwards to...?
+    EXPECT_EQ(top->PC, 0x00000000u);
+    EXPECT_EQ(top->PCPlus4, 0x00000004u);
 }
 
-
-// jalr: PC jumps to the ALU result with bit 0 cleared
-TEST_F(PcTestbench, JalrJumpsToAluResultWithBitZeroCleared)
+// PCPlus4 is combinational: it always equals PC + 4, with no clock edge needed
+TEST_F(PcTestbench, PcPlus4UpdatesWithoutClock)
 {
-    top->PCSrc = 2;
-    top->ALUResult = 0x00000101u;   // odd address
-    clockCycle();
-    EXPECT_EQ(top->PC, 0x00000100u);
-}
-
-// PCSrc = 3 is unused and must behave like a normal step
-TEST_F(PcTestbench, UnusedPcSrcThreeStepsByFour)
-{
-    top->PCSrc = 3;
-    top->ImmExt = 0x100u;           // should be ignored
-    clockCycle();
-    EXPECT_EQ(top->PC, RESET + 4u);
-}
-
-// PCPlus4 and PCTarget are combinational: they update with no clock edge
-TEST_F(PcTestbench, PcPlus4AndPcTargetUpdateWithoutClock)
-{
-    top->ImmExt = 0x100u;
-    top->eval();                    // no clock
-    EXPECT_EQ(top->PC, RESET);        // PC must not have moved
+    top->eval();
+    EXPECT_EQ(top->PC, RESET);
     EXPECT_EQ(top->PCPlus4, RESET + 4u);
-    EXPECT_EQ(top->PCTarget, RESET + top->ImmExt);
+
+    // changing inputs with no clock edge leaves PC and PCPlus4 alone
+    top->Mispredict = 1;
+    top->RedirectPC = 0x100u;
+    top->eval();
+    EXPECT_EQ(top->PC, RESET);
+    EXPECT_EQ(top->PCPlus4, RESET + 4u);
+
+    // after a clock edge, PCPlus4 follows the new PC
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x100u);
+    EXPECT_EQ(top->PCPlus4, 0x104u);
+}
+
+// If PredTaken is high PC goes to PredTarget on the next rising edge
+TEST_F(PcTestbench, PredictedPath)
+{
+    top->PredTaken = 1; 
+    top->PredTarget = 0x12345678u;
+    top->eval();
+    EXPECT_EQ(top->PC, RESET);   // nothing happens without a clock edge
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x12345678u);
+
+    top->PredTaken = 0;
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x12345678u + 4u);
+}
+
+// If PredTaken and Mispredict are both high PC goes to RedirectPC on the next rising edge
+TEST_F(PcTestbench, MispredictPriority)
+{
+    top->Mispredict = 1;
+    top->RedirectPC = 0x000ABCDEu;
+    top->PredTaken = 1; 
+    top->PredTarget = 0x12345678u;
+    top->eval();
+    EXPECT_EQ(top->PC, RESET);   // nothing happens without a clock edge
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x000ABCDEu);
+
+    top->PredTaken = 0;
+    top->Mispredict = 0;
+    clockCycle();
+    EXPECT_EQ(top->PC, 0x000ABCDEu + 4u);
+}
+
+
+// If en is low the PC holds, even with a predicted target, and resumes stepping when en goes high
+TEST_F(PcTestbench, Hold)
+{
+    clockCycle();
+    clockCycle();
+    ASSERT_EQ(top->PC, RESET + 8u);
+
+    top->en = 0;
+    top->PredTaken = 1;
+    top->PredTarget = 0x12345678u;
+    for(unsigned int i = 0; i < 10; i++){
+        SCOPED_TRACE(i);
+        clockCycle();
+        EXPECT_EQ(top->PC, RESET + 8u);
+    }
+
+    top->PredTaken = 0;
+    top->en = 1;
+    clockCycle();
+    EXPECT_EQ(top->PC, RESET + 12u);
+}
+
+// If en is low the PC holds even when Mispredict is high, and resumes stepping once en goes high
+TEST_F(PcTestbench, StallBeatsRedirect)
+{
+    clockCycle();
+    clockCycle();
+    ASSERT_EQ(top->PC, RESET + 8u);
+
+    top->en = 0;
+    top->Mispredict = 1;
+    top->RedirectPC = 0x12345678u;
+    for(unsigned int i = 0; i < 10; i++){
+        SCOPED_TRACE(i);
+        clockCycle();
+        EXPECT_EQ(top->PC, RESET + 8u);
+    }
+
+    top->Mispredict = 0;
+    top->en = 1;
+    clockCycle();
+    EXPECT_EQ(top->PC, RESET + 12u);
 }
 
 
