@@ -16,8 +16,13 @@ module top #(
 logic [31:0] PCF, PCPlus4F, InstrF;
 logic PredTakenF;
 logic [31:0] PredTargetF;
+logic TakenE;
+/* verilator lint_off UNUSED */
+logic [31:0] TargetE;
+/* verilator lint_on UNUSED */
+logic UpdateEn;
 
-// Hazard/Redirect (tied off until A's unit lands)
+// Hazard/Redirect wires
 logic StallF, StallD, FlushD;
 logic MispredictE;
 logic [31:0] RedirectPCE;
@@ -25,8 +30,7 @@ logic StallE, FlushE;
 logic [1:0] ForwardAE, ForwardBE;
 logic StallM, FlushW;
 logic MemBusyM;
-assign PredTakenF = 1'b0;
-assign PredTargetF = 32'b0;
+
 
 
 // Decode Stage Wires
@@ -109,6 +113,18 @@ pc_top #(.WIDTH(32)) pc_reg(
 instr_mem imem(
     .A(PCF),
     .RD(InstrF)
+);
+
+branch_predictor predictor(
+    .clk(clk),
+    .rst(rst),
+    .PCF(PCF),
+    .PredTakenF(PredTakenF),
+    .PredTargetF(PredTargetF),
+    .UpdateEn(UpdateEn),
+    .UpdatePC(PCE), 
+    .UpdateTaken(TakenE), 
+    .UpdateTarget(PCTargetE)
 );
 
 if_id fd_pipeline_reg(
@@ -273,13 +289,6 @@ branch_unit branch(
     .funct3(funct3E),
     .BranchTaken(BranchTakenE)
 );
-
-// TEMPORARY: consumed by the branch predictor update ports once it is attached
-/* verilator lint_off UNUSED */
-logic TakenE;
-logic [31:0] TargetE;
-logic UpdateEn;
-/* verilator lint_on UNUSED */
 
 redirect_unit redirect(
     .BranchE(BranchE),
