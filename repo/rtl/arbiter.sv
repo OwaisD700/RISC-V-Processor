@@ -53,13 +53,13 @@ always_comb begin
     case (state)
 
         SERVE0: begin
-            if (!ReadDone && !WriteDone) next_state = SERVE0;
+            if (Lock0 || ((ReadReq0 || WriteReq0) && !ReadDone && !WriteDone)) next_state = SERVE0;
             else if (ReadReq1 || WriteReq1) next_state = SERVE1;
             else next_state = IDLE;
         end
 
         SERVE1: begin
-            if (!ReadDone && !WriteDone) next_state = SERVE1;
+            if (Lock1 || ((ReadReq1 || WriteReq1) && !ReadDone && !WriteDone)) next_state = SERVE1;
             else if (ReadReq0 || WriteReq0) next_state = SERVE0;
             else next_state = IDLE;  
         end
