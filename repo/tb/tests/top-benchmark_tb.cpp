@@ -6,7 +6,7 @@
 #include <iostream>
 
 #include "cpu_testbench.h"
-#include "Vdut___024root.h" // lets the test read wires inside top and core0
+#include "Vdut___024root.h" // lets the test read wires inside top
 
 #define CYCLES 3000000
 
@@ -29,7 +29,7 @@ protected:
         {
             runSimulation(1);
             // a load finishes when it isn't waiting for a line
-            if (top_->rootp->top__DOT__core0__DOT__MemReadM && !top_->rootp->top__DOT__ReadReq)
+            if (top_->rootp->top__DOT__MemReadM && !top_->rootp->top__DOT__ReadReq)
                 loadsSoFar++;
             if (top_->rootp->top__DOT__ReadDone) // one line fetched = one miss
                 missesSoFar++;
