@@ -7,6 +7,7 @@ module hazard_unit (
   input  logic [4:0] RdW,
   input  logic       RegWriteW,
   input  logic       MispredictE, MemBusyM,
+  input  logic       ICacheBusyF,
   output logic [1:0] ForwardAE, ForwardBE,
   output logic       StallF, StallD, StallE, StallM,
   output logic       FlushD, FlushE, FlushW
@@ -32,8 +33,9 @@ module hazard_unit (
 
   // A redirect discards the younger dependency. A lone load-use holds IF/ID
   // and inserts a bubble into ID/EX while allowing the load to reach MEM.
-  assign StallF = MemBusyM || (load_use && !MispredictE);
-  assign StallD = StallF;
-  assign FlushD = !MemBusyM && MispredictE;
+  assign StallD = MemBusyM || (load_use && !MispredictE);
+  // An instruction cache miss holds F only and sends bubbles into D unless a redirect needs the PC or D is already held.
+  assign StallF = StallD || (ICacheBusyF && !MispredictE);
+  assign FlushD = !MemBusyM && (MispredictE || (ICacheBusyF && !load_use));
   assign FlushE = !MemBusyM && (MispredictE || load_use);
 endmodule

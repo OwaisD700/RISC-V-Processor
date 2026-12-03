@@ -2,8 +2,9 @@ module core #(
     parameter DATA_WIDTH = 32,
     // HART_ID is wired into the regfile (x4 = tp) in the dual-core step
     /* verilator lint_off UNUSED */
-    parameter HART_ID = 0
+    parameter HART_ID = 0,
     /* verilator lint_on UNUSED */
+    parameter ICACHE_EN = 0 // 1: instruction cache in front of a slow instruction memory
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -133,10 +134,46 @@ pc_top #(.WIDTH(32)) pc_reg(
     .PCPlus4(PCPlus4F)
 );
 
-instr_mem imem(
-    .A(PCF),
-    .RD(InstrF)
-);
+logic ICacheBusyF;
+generate
+    if (ICACHE_EN == 1) begin : icache_on
+        logic IReadReq, IReadDone;
+        logic [31:0] IReadAddr;
+        logic [127:0] IReadLine;
+        /* verilator lint_off UNUSED */
+        logic ICacheMiss; // read by the dashboard
+        /* verilator lint_on UNUSED */
+
+        instr_cache icache(
+            .clk(clk),
+            .rst(rst),
+            .A(PCF),
+            .RD(InstrF),
+            .ICacheBusyF(ICacheBusyF),
+            .ICacheMiss(ICacheMiss),
+            .ReadReq(IReadReq),
+            .ReadAddr(IReadAddr),
+            .ReadDone(IReadDone),
+            .ReadLine(IReadLine)
+        );
+
+        instr_mem_slow imem(
+            .clk(clk),
+            .rst(rst),
+            .ReadReq(IReadReq),
+            .ReadAddr(IReadAddr),
+            .ReadDone(IReadDone),
+            .ReadLine(IReadLine)
+        );
+    end else begin : icache_off
+        assign ICacheBusyF = 1'b0;
+
+        instr_mem imem(
+            .A(PCF),
+            .RD(InstrF)
+        );
+    end
+endgenerate
 
 branch_predictor predictor(
     .clk(clk),
@@ -417,6 +454,7 @@ hazard_unit hazard(
     .RegWriteW(RegWriteW),
     .MispredictE(MispredictE),
     .MemBusyM(MemBusyM),
+    .ICacheBusyF(ICacheBusyF),
     .ForwardAE(ForwardAE),
     .ForwardBE(ForwardBE),
     .StallF(StallF),
