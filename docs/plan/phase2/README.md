@@ -113,7 +113,7 @@ A benchmark harness (D) reports **cycles until `a0` first holds its final value*
 | Pipeline, zero-latency memory | 1278 | 187449 | 475941 |
 | Pipeline, slow memory, no cache | 1278 | 498041 | 1267353 |
 | Pipeline, slow memory, with cache | 1278 | 288041 | 731265 |
-| + branch predictor | | | |
+| + branch predictor | 772 | 256309 | 651451 |
 
 Slow memory is `main_mem` at `LATENCY` 6. "No cache" means the cache drops each line after one load, so every load goes to `main_mem`.
 
@@ -131,6 +131,7 @@ Slow memory is `main_mem` at `LATENCY` 6. "No cache" means the cache drops each 
 - The pipeline takes more cycles than the single-cycle CPU because of load-use stalls and 2 lost cycles per taken branch, but each cycle is shorter.
 - At `LATENCY` 6 the cache cuts gaussian from 498041 to 288041 cycles (42% fewer).
 - Most of the remaining slowdown is stores: write-through stalls about 6 cycles per store (15620 stores in gaussian, about 94k cycles).
+- The branch predictor removes most of the 2-cycle taken-branch penalty: `1_addi_bne` drops from 1278 to 772 cycles, close to the single-cycle 766.
 
 ## Ground rules
 
