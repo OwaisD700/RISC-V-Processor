@@ -138,8 +138,8 @@ module l2_cache #(
     // reset empties the cache, a fill writes the new line and a store hit updates the line
     always_ff @(posedge clk) begin
         if (rst) begin
-            valid0 <= '0;
-            valid1 <= '0;
+            valid0 <= {SETS{1'b0}};
+            valid1 <= {SETS{1'b0}};
         end else if (MainReadDone) begin
             if (fillWay == 1'b0) begin
                 valid0[index] <= 1'b1;
@@ -161,7 +161,7 @@ module l2_cache #(
     // LRU: after an access the other way is the one to replace next
     always_ff @(posedge clk) begin
         if (rst)
-            lru <= '0;
+            lru <= {SETS{1'b0}};
         else if (MainReadDone)
             lru[index] <= !fillWay; // just filled so the other way is older
         else if (HitDone || (MainWriteDone && hit))
