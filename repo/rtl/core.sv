@@ -1,9 +1,7 @@
 module core #(
     parameter DATA_WIDTH = 32,
     // HART_ID is wired into the regfile (x4 = tp) in the dual-core step
-    /* verilator lint_off UNUSED */
     parameter HART_ID = 0,
-    /* verilator lint_on UNUSED */
     parameter ICACHE_EN = 0 // 1: instruction cache in front of a slow instruction memory
 ) (
     input   logic clk,
@@ -228,7 +226,7 @@ sign_ext signext(
     .ImmExt(ImmExtD)
 );
 
-regfile #(.DATA_WIDTH(32), .ADDR_WIDTH(5)) rf(
+regfile #(.DATA_WIDTH(32), .ADDR_WIDTH(5), .HART_ID(HART_ID)) rf(
     .A1(Rs1D),
     .A2(Rs2D),
     .A3(RdW),
