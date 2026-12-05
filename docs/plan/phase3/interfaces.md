@@ -69,14 +69,14 @@ Parameter `HART_ID` (0 or 1). `regfile` resets `x4` (`tp`) to `HART_ID`; every o
 | `MemReadD`, `MemWriteD` | keep | 1 | both 1 for `amoadd.w` and `binc` |
 | `ResultSrcD` | keep | 2 | `RESULT_MEM` for `amoadd.w` and `binc` (rd is written from memory, like a load) |
 
-The mul / div operation is `funct3E`, which is already carried. `control_unit` gets `funct7` bit 0 (`InstrD[25]`) as a new input to spot M instructions.
+The decoder receives the full seven-bit `funct7` field (`InstrD[31:25]`) alongside the existing `funct7b5` input. It recognises M instructions only when `M_EN=1` and the full field equals `0000001`. The existing `funct3E` selects the operation. With `M_EN=0`, M instructions have no register or memory side effects. AMOADD.W matches `funct7[6:2]=00000` with either value of each ordering bit (`aq`, `rl`).
 
 ## 5. Mul / div unit (A)
 
 | Port | Dir | Width | Notes |
 |---|---|---|---|
 | `clk`, `rst` | in | 1 | |
-| `MulDivE` | in | 1 | start, when EX is not stalled |
+| `MulDivE` | in | 1 | selected instruction in EX, gated low while an older MEM request is busy |
 | `funct3E` | in | 3 | which of the 8 instructions |
 | `SrcAE`, `SrcBE` | in | 32 | the forwarded operands |
 | `MulDivResultE` | out | 32 | |
@@ -84,9 +84,11 @@ The mul / div operation is `funct3E`, which is already carried. `control_unit` g
 
 **Into the datapath (A, reviewed by B):** `ALUOutE = MulDivE ? MulDivResultE : ALUResultE` feeds the `ExecResult` mux where `ALUResultE` does today. Results follow the spec, with no traps: `x ÷ 0` gives quotient −1 and remainder `x`; `INT_MIN ÷ −1` gives `INT_MIN` and 0.
 
+Multiplication completes in EX. Division latches both operands on acceptance and processes one dividend bit per clock for 32 iterations. A zero divisor goes directly to the result state. The existing forwarding paths consume the result on the first cycle `DivBusyE` is low.
+
 ## 6. RMW sequencer and the uncached window (A + B)
 
-Sits in MEM between the pipeline and the L1. A builds it for `binc`, and B adds `amoadd.w`.
+The MEM-stage sequencer sits between the pipeline and L1. With `BINC_EN=1`, it accepts an unsigned-byte read, increments the byte modulo 256 and issues one byte store to the same address. Writeback uses the new byte, zero-extended to 32 bits. Each transaction waits for the cache to accept it. `BINC_EN=0` leaves the encoding inert. B owns the uncached memory path and atomic integration.
 
 | Port | Dir | Width | Notes |
 |---|---|---|---|
@@ -97,6 +99,8 @@ Sits in MEM between the pipeline and the L1. A builds it for `binc`, and B adds 
 | `RmwBusyM` | out | 1 | high from the read until the write is accepted (section 7) |
 | `RmwResultM` | out | 32 | `binc`: the new count (byte, zero-extended). `amoadd.w`: the old word. Goes into `ReadDataM` |
 | `Lock` | out | 1 | M4, for `amoadd.w` only |
+
+The atomic decoder carries `AmoD` through `AmoE` to `AmoM`. In MEM, `ExecResultM` holds the forwarded `rs1` address and `WriteDataM` holds the forwarded `rs2` addend. Until B connects the locked atomic operation, the core suppresses ordinary cache requests, forwarding and register writeback for `AmoM`.
 
 **Uncached window (B, reviewed by D):** addresses `0x000`–`0x0FF`. `data_cache` gets one new input, `Uncached = (A < 32'h100)`: a load there always misses and never fills, a store goes through as today (write-through, no-write-allocate). `amoadd.w` is only used inside this window.
 
@@ -109,7 +113,7 @@ Sits in MEM between the pipeline and the L1. A builds it for `binc`, and B adds 
 | `DivBusyE` | new | mul / div unit (A) | F D E | `FlushM` (a bubble into MEM) |
 | `RmwBusyM` | new | RMW sequencer (A + B) | F D E M | `FlushW`, like `MemBusyM` |
 
-`FlushM` is **new**: EX/MEM gets a `clr` (today it has none). Priority stays as today: memory stalls first, then mispredict, then load-use.
+The cache wait and the read-modify-write wait both hold EX/MEM, flush WB and defer divider issue. An active `binc` keeps its MEM-stage operands across both the read and write. A divide holds IF through EX and clears EX/MEM with `FlushM` once MEM is free, so older instructions can drain. EX retains its forwarded operands across either stall. With both waits clear, a redirect has priority over a load-use interlock and an instruction-cache miss.
 
 ## 8. Predictor (C, used by A and B)
 

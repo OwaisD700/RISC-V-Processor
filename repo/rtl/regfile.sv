@@ -1,6 +1,7 @@
 module regfile #(
     DATA_WIDTH = 32,
-    ADDR_WIDTH = 5
+    ADDR_WIDTH = 5,
+    HART_ID = 0
 )(
     input logic [ADDR_WIDTH-1:0] A1,
     input logic [ADDR_WIDTH-1:0] A2,
@@ -17,6 +18,7 @@ module regfile #(
         for(int i = 0; i < 2**ADDR_WIDTH; i++) begin
             registers[i] = 32'b0;
         end
+        registers[4] = DATA_WIDTH'(HART_ID); // x4(tp) starts as the HART_ID 
     end
     
     always_comb begin
