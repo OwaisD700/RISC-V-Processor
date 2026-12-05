@@ -1,6 +1,7 @@
 // Data cache: 2-way set associative, sits between pipeline and main_mem
 module data_cache #(
-    parameter INDEX_BITS = 6 // 2^6 = 64 sets
+    parameter INDEX_BITS = 6, // 2^6 = 64 sets
+    parameter UNCACHED_WINDOW = 0   // 1: loads below 0x100 bypass the cache (shared flags/counters)
 )(
     // pipeline side
     input logic clk,
@@ -39,6 +40,9 @@ module data_cache #(
     logic [TAG_BITS-1:0] tag;
     assign tag = A[ADDR_BITS-1:INDEX_BITS+4]; // A[16:10]
 
+    logic uncached;
+    assign uncached = (UNCACHED_WINDOW == 1) && (A[31:8] == 24'b0);
+
     // 2 ways each with a valid bit, tag and line (block) per set
     logic valid0 [SETS-1:0];
     logic valid1 [SETS-1:0];
@@ -60,7 +64,11 @@ module data_cache #(
     assign hit = hit0 || hit1;
 
     // miss path: ask for the line, stall until it arrives
-    assign ReadReq = MemRead && !hit;
+    logic [127:0] ubuf;
+    logic ubuf_valid;
+    logic loadReady;
+    assign loadReady = uncached ? ubuf_valid : hit;
+    assign ReadReq = MemRead && !loadReady;
     assign ReadAddr = {A[31:4], 4'b0000}; // line address
     assign MemBusy = ReadReq || (WriteReq && !WriteDone);
 
@@ -70,7 +78,7 @@ module data_cache #(
 
     // read path: line -> word -> byte/half -> RD
     logic [127:0] line;
-    assign line = hit0 ? data0[index] : data1[index];
+    assign line = uncached ? ubuf : (hit0 ? data0[index] : data1[index]);
 
     logic [31:0] word;
     assign word = line[offset[3:2]*32 +: 32];
@@ -90,6 +98,16 @@ module data_cache #(
             3'b101: RD = {16'b0, rhalf}; // lhu                              
             default: RD = 32'b0;
         endcase
+    end
+
+    // if data lies in the window bypass the cache and read directly from memory without storing into cache
+    always_ff @(posedge clk) begin
+        if(rst) ubuf_valid <= 1'b0;
+        else if(ReadDone && uncached) begin
+            ubuf <= ReadLine;
+            ubuf_valid <= 1'b1;
+        end
+        else if(ubuf_valid) ubuf_valid <= 1'b0;   // consumed by the load, next window load fetches again
     end
 
     // store path: copy line, overwrite stored bytes
@@ -112,7 +130,7 @@ module data_cache #(
                 valid0[i] <= 1'b0;
                 valid1[i] <= 1'b0;
             end
-        end else if (ReadDone) begin
+        end else if (ReadDone && !uncached) begin
             if (fillWay == 1'b0) begin
                 valid0[index] <= 1'b1;
                 tag0[index] <= tag;
@@ -135,7 +153,7 @@ module data_cache #(
         if (rst) begin
             for (int i = 0; i < SETS; i++)
                 lru[i] <= 1'b0;
-        end else if (ReadDone)
+        end else if (ReadDone && !uncached)
             lru[index] <= !fillWay; // just filled so the other way is older
         else if ((MemRead || MemWrite) && hit)
             lru[index] <= hit0; // hit way 0 so way 1 goes next

@@ -4,8 +4,10 @@
  */
 
 #include "testbench.h"
+#include <cstdlib> // for std::getenv
 
 unsigned int ticks = 0;
+const unsigned int hartId = std::getenv("HART_ID") ? std::atoi(std::getenv("HART_ID")) : 0;
 
 class RegfileTestbench : public Testbench
 {
@@ -170,15 +172,16 @@ TEST_F(RegfileTestbench, A0OnlyShowsX10Test)
     EXPECT_EQ(top->a0, 0x12345678u);
 }
 
-// check if all the register values at the start are initialised to 0
-TEST_F(RegfileTestbench, AllZeroAtStart)
+// all registers start at 0 except x4, which starts at HART_ID
+TEST_F(RegfileTestbench, InitialValuesTest)
 {
     for(unsigned int i = 0; i < 32; i++){
+        unsigned int expected = (i == 4) ? hartId : 0;
         top->A1 = i;
         top->A2 = i;
         top->eval();
-        EXPECT_EQ(top->RD1, 0u);
-        EXPECT_EQ(top->RD2, 0u);
+        EXPECT_EQ(top->RD1, expected);
+        EXPECT_EQ(top->RD2, expected);
     }
 }
 
