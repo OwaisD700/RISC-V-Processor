@@ -162,6 +162,20 @@ Run `bash repo/tb/run_m_benchmark.sh` from the repository root. The runner check
 
 The demo evidence also includes one Vbuddy video per feature (off vs on), the F1 video and PDF plots for each tagged version.
 
+### Measured effect of `binc` on the PDF loop
+
+The two single-core runs use the same input files, cache and predictor. Each count ends when `a0` first reaches the expected result after reset. A separate byte-array reference checks all 256 backing-memory bins, including bin 255, which the display checksum skips. The measurement isolates the custom instruction from the other proposed Phase 3 optimisations. [Reproduce both distributions](../../../repo/tb/benchmark_binc.sh)
+
+| CPU and program | Gaussian cycles (`a0 = 15363`) | Triangle cycles (`a0 = 39404`) |
+|---|---:|---:|
+| Original core split (`2b357df`), original program | 256,309 | 651,451 |
+| Forwarded operands held across memory stalls, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=0`, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=1`, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=1`, rewritten program | 210,211 | 533,230 |
+
+The rewritten loop executes five instructions per sample in place of eight. Across the same samples it saved **46,089 cycles (17.98%)** for Gaussian and **118,212 cycles (18.15%)** for triangle. The original program took the same number of cycles with either setting of `BINC_EN`. The nine-cycle change in the original program predates the custom instruction and was reproduced on the separate forwarding repair.
+
 ## Ground rules
 
 - **`main` is always green.** Merge only when `./doit.sh` passes and the benchmark with the switch off matches today.

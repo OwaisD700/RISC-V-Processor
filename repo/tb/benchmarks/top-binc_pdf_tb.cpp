@@ -3,9 +3,16 @@
 #include <fstream>
 #include <iostream>
 #include <numeric>
+#include <string>
 
 #include "Vtop.h"
-#include "Vtop___024root.h"
+
+// The bound memory probe reports its byte contents when the model is finalized.
+static std::array<int, 256> actual;
+extern "C" void pdf_read_bin(int bin, int count)
+{
+    actual.at(bin) = count;
+}
 
 // Match CpuTestbench's two half-steps so cycle counts compare with the normal benchmark.
 static void cycle(Vtop &cpu)
@@ -18,8 +25,8 @@ static void cycle(Vtop &cpu)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        std::cerr << "Usage: Vtop <cycle-count-output-file>\n";
+    if (argc != 3) {
+        std::cerr << "Usage: Vtop <expected-a0> <cycle-count-output-file>\n";
         return 1;
     }
     std::array<unsigned, 256> expected{};
@@ -27,19 +34,20 @@ int main(int argc, char **argv)
     unsigned sample;
     do {
         if (!(input >> std::hex >> sample) || sample >= expected.size()) {
-            std::cerr << "Invalid or exhausted Gaussian input before a bin reached 200\n";
+            std::cerr << "Invalid or exhausted input before a bin reached 200\n";
             return 1;
         }
     } while (++expected[sample] != 200);
 
     // The original display loop sums bins 0 through 254. Check bin 255 separately below.
     const unsigned checksum = std::accumulate(expected.begin(), expected.end() - 1, 0u);
-    if (checksum != 15363) {
-        std::cerr << "Gaussian input has unexpected checksum " << checksum << '\n';
+    if (checksum != std::stoul(argv[1])) {
+        std::cerr << "PDF input has unexpected checksum " << checksum << '\n';
         return 1;
     }
 
     VerilatedContext context;
+    actual.fill(-1);
     Vtop cpu(&context);
     cpu.trigger = 0;
     cpu.rst = 1;
@@ -59,19 +67,17 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    const auto &bytes = cpu.rootp->top__DOT__main_mem_unit__DOT__mem;
+    cpu.final();
     for (unsigned bin = 0; bin < expected.size(); ++bin) {
-        const unsigned actual = bytes[0x100 + bin];
-        if (actual != expected[bin]) {
+        if (actual[bin] != static_cast<int>(expected[bin])) {
             std::cerr << "Histogram bin " << bin << ": expected " << expected[bin]
-                      << ", got " << actual << '\n';
+                      << ", got " << actual[bin] << '\n';
             return 1;
         }
     }
-    cpu.final();
-    std::cout << "a0=" << checksum << ", all 256 Gaussian bins match, "
+    std::cout << "a0=" << checksum << ", all 256 bins match, "
               << cycles << " cycles\n";
-    std::ofstream result(argv[1]);
+    std::ofstream result(argv[2]);
     result << cycles << '\n';
     result.close();
     return result.fail() ? 1 : 0;
