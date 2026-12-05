@@ -65,6 +65,72 @@ generate
         assign ReadLine0 = ReadLine;
         assign WriteDone0 = WriteDone;
     end
+    else begin : dual_core
+        // core 1's own link
+        logic ReadReq1, WriteReq1, ReadDone1, WriteDone1;
+        logic [31:0] ReadAddr1, WriteAddr1, WriteData1;
+        logic [127:0] ReadLine1;
+        logic [2:0] WriteFunct31;
+        logic Lock1;
+        /* verilator lint_off UNUSED */
+        logic [31:0] a01;
+        /* verilator lint_on UNUSED */
+        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN)) core1(
+            .clk(clk),
+            .rst(rst),
+            .trigger(trigger),
+            .ReadDone(ReadDone1),
+            .ReadLine(ReadLine1),
+            .WriteDone(WriteDone1),
+            .ReadAddr(ReadAddr1),
+            .ReadReq(ReadReq1),
+            .WriteReq(WriteReq1),
+            .WriteAddr(WriteAddr1),
+            .WriteData(WriteData1),
+            .WriteFunct3(WriteFunct31),
+            .a0(a01),
+            .Lock(Lock1)
+        );
+        arbiter arb(
+            .clk(clk),
+            .rst(rst),
+
+            // Core 0
+            .Lock0(Lock0),
+            .ReadAddr0(ReadAddr0),
+            .WriteAddr0(WriteAddr0),
+            .WriteData0(WriteData0),
+            .WriteFunct30(WriteFunct30),
+            .ReadReq0(ReadReq0),
+            .WriteReq0(WriteReq0),
+            .WriteDone0(WriteDone0),
+            .ReadDone0(ReadDone0),
+            .ReadLine0(ReadLine0),
+
+            // Core 1
+            .Lock1(Lock1),
+            .ReadAddr1(ReadAddr1),
+            .WriteAddr1(WriteAddr1),
+            .WriteData1(WriteData1),
+            .WriteFunct31(WriteFunct31),
+            .ReadReq1(ReadReq1),
+            .WriteReq1(WriteReq1),
+            .WriteDone1(WriteDone1),
+            .ReadDone1(ReadDone1),
+            .ReadLine1(ReadLine1),
+
+            // main_mem
+            .ReadReq(ReadReq),
+            .WriteReq(WriteReq),
+            .ReadAddr(ReadAddr),
+            .WriteAddr(WriteAddr),
+            .WriteData(WriteData),
+            .WriteFunct3(WriteFunct3),
+            .ReadDone(ReadDone),
+            .WriteDone(WriteDone),
+            .ReadLine(ReadLine)
+        );
+    end
 endgenerate
 
 generate
