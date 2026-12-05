@@ -51,7 +51,7 @@ protected:
     void idle() {
         dut.MemRead = 0;
         dut.MemWrite = 0;
-        dut.fillEn = 0;
+        dut.ReadDone = 0;
         dut.WriteDone = 0;
         dut.eval();
     }
@@ -77,16 +77,16 @@ protected:
         dut.A = 0;
         dut.WD = 0;
         dut.funct3 = word;
-        for (unsigned i = 0; i < lineBytes / 4; ++i) dut.fillLine[i] = 0;
+        for (unsigned i = 0; i < lineBytes / 4; ++i) dut.ReadLine[i] = 0;
         reset();
     }
 
     void TearDown() override { dut.final(); }
 
     // This responder waits GetParam() cycles, then presents a line for one fill edge.
-    // Multiple fills are allowed for accesses crossing a line boundary.
     void load(unsigned address, unsigned funct3, int expectedFills = -1) {
         SCOPED_TRACE(::testing::Message() << "load at " << address << ", funct3 " << funct3);
+        ASSERT_EQ(address % width(funct3), 0u);
         dut.MemRead = 1;
         dut.A = address;
         dut.funct3 = funct3;
@@ -97,7 +97,7 @@ protected:
             ASSERT_FALSE(dut.WriteReq);
             if (!dut.MemBusy) {
                 ASSERT_FALSE(pending);
-                ASSERT_FALSE(dut.miss);
+                ASSERT_FALSE(dut.ReadReq);
                 EXPECT_EQ(dut.RD, readBytes(expected, address, funct3));
                 if (expectedFills >= 0) {
                     EXPECT_EQ(fills, unsigned(expectedFills));
@@ -107,19 +107,19 @@ protected:
                 idle();
                 return;
             }
-            if (!pending && dut.miss) {
-                line = dut.missAddr;
-                const unsigned firstLine = address & ~(lineBytes - 1);
-                const unsigned lastLine = (address + width(funct3) - 1) & ~(lineBytes - 1);
-                ASSERT_TRUE(line == firstLine || line == lastLine) << "missAddr " << line;
+            if (!pending && dut.ReadReq) {
+                line = dut.ReadAddr;
+                ASSERT_EQ(line, address & ~(lineBytes - 1));
                 remaining = GetParam();
                 pending = true;
             }
             if (pending) {
+                ASSERT_TRUE(dut.ReadReq);
+                ASSERT_EQ(dut.ReadAddr, line);
                 if (remaining == 0) {
                     for (unsigned i = 0; i < lineBytes / 4; ++i)
-                        dut.fillLine[i] = readBytes(backing, line + 4 * i, word);
-                    dut.fillEn = 1;
+                        dut.ReadLine[i] = readBytes(backing, line + 4 * i, word);
+                    dut.ReadDone = 1;
                     ++fills;
                     pending = false;
                 } else {
@@ -128,7 +128,7 @@ protected:
             }
             dut.eval();
             tick();
-            dut.fillEn = 0;
+            dut.ReadDone = 0;
             dut.eval();
         }
         FAIL() << "load never completed";
@@ -145,6 +145,7 @@ protected:
     // array is updated using the CPU operation, never the cache's output payload.
     void store(unsigned address, unsigned funct3, std::uint32_t value) {
         SCOPED_TRACE(::testing::Message() << "store at " << address << ", funct3 " << funct3);
+        ASSERT_EQ(address % width(funct3), 0u);
         dut.MemWrite = 1;
         dut.A = address;
         dut.WD = value;
@@ -153,7 +154,7 @@ protected:
         bool requested = false;
         unsigned remaining = GetParam();
         for (unsigned cycles = 0; cycles < GetParam() + 8; ++cycles) {
-            ASSERT_FALSE(dut.miss) << "no-write-allocate store requested a refill";
+            ASSERT_FALSE(dut.ReadReq) << "no-write-allocate store requested a refill";
             if (dut.WriteReq) {
                 ASSERT_NO_FATAL_FAILURE(checkWritePayload(address, funct3, value));
                 requested = true;
@@ -179,7 +180,7 @@ protected:
 
 TEST_P(DataCacheTest, IdleAndResetInvalidateEvenAPreviouslyCachedLine) {
     EXPECT_FALSE(dut.MemBusy);
-    EXPECT_FALSE(dut.miss);
+    EXPECT_FALSE(dut.ReadReq);
     EXPECT_FALSE(dut.WriteReq);
     ASSERT_NO_FATAL_FAILURE(load(base, word, 1));
     ASSERT_NO_FATAL_FAILURE(load(base, word, 0));
@@ -246,26 +247,6 @@ TEST_P(DataCacheTest, StoreMissWritesMemoryWithoutAllocatingALine) {
     ASSERT_NO_FATAL_FAILURE(store(base + 4, word, 0x89abcdef));
     ASSERT_NO_FATAL_FAILURE(load(base + 4, word, 1));
     ASSERT_NO_FATAL_FAILURE(load(base + 4, word, 0));
-}
-
-TEST_P(DataCacheTest, MisalignedLoadsUseTheSameBytesAsDataMemory) {
-    ASSERT_NO_FATAL_FAILURE(load(base, word, 1));
-    ASSERT_NO_FATAL_FAILURE(load(base + 1, unsignedHalf, 0));
-    ASSERT_NO_FATAL_FAILURE(load(base + 1, word, 0));
-}
-
-TEST_P(DataCacheTest, LoadAcrossLineBoundaryCombinesBothLines) {
-    ASSERT_NO_FATAL_FAILURE(load(base, word, 1));
-    ASSERT_NO_FATAL_FAILURE(load(base + lineBytes, word, 1));
-    ASSERT_NO_FATAL_FAILURE(load(base + lineBytes - 1, word));
-}
-
-TEST_P(DataCacheTest, MisalignedStoreUpdatesAllAffectedBytes) {
-    ASSERT_NO_FATAL_FAILURE(load(base, word, 1));
-    ASSERT_NO_FATAL_FAILURE(load(base + lineBytes, word, 1));
-    ASSERT_NO_FATAL_FAILURE(store(base + lineBytes - 1, half, 0xaabb));
-    ASSERT_NO_FATAL_FAILURE(load(base + lineBytes - 4, word));
-    ASSERT_NO_FATAL_FAILURE(load(base + lineBytes, word));
 }
 
 TEST_P(DataCacheTest, SeededLoadsMatchByteArrayAcrossMultipleSets) {

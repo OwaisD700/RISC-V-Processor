@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 803" width="1280" height="803" font-family="Helvetica, Arial, sans-serif">
+  <title>Package D · Vbuddy testbench, dashboard, instruction cache, L2</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/>
+    </marker>
+    <style>
+      .w   { stroke:#333; stroke-width:1.6; fill:none; }
+      .wt  { stroke:#333; stroke-width:1.1; fill:none; }
+      .bus { stroke:#666; stroke-width:3; fill:none; }
+      .fwd { stroke:#2e8b47; stroke-width:1.8; fill:none; stroke-dasharray:6 3; }
+      .hz  { stroke:#c46f12; stroke-width:1.6; fill:none; stroke-dasharray:3 3; }
+      .mem { stroke:#7a3fb0; stroke-width:1.8; fill:none; }
+      .lbl { font-size:11px; fill:#333; }
+      .lblb{ font-size:11px; fill:#333; font-weight:bold; }
+      .sig { font-size:10.5px; fill:#1f5fbf; font-style:italic; }
+      .ttl { font-size:14px; font-weight:bold; fill:#111; }
+      .ttl2{ font-size:12.5px; font-weight:bold; fill:#111; }
+      .sub { font-size:10.5px; fill:#555; }
+      .mono{ font-size:10.5px; fill:#222; font-family:DejaVu Sans Mono, Consolas, monospace; }
+      .A   { fill:#fde7cf; stroke:#c46f12; stroke-width:2.2; }
+      .B   { fill:#dcf2df; stroke:#2e8b47; stroke-width:2.2; }
+      .C   { fill:#dbe9fb; stroke:#2f6db5; stroke-width:2.2; }
+      .D   { fill:#efe3f8; stroke:#7a3fb0; stroke-width:2.2; }
+      .G   { fill:#eeeeee; stroke:#888; stroke-width:1.8; }
+      .new { stroke-dasharray:6 4; }
+      .band{ fill:#f6f8fb; stroke:none; }
+      .bt  { font-size:13px; font-weight:bold; fill:#fff; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="803" fill="#ffffff"/>
+  <text x="56" y="28" style="font-size:18px;font-weight:bold;fill:#111">Package D · Vbuddy testbench, dashboard, instruction cache, L2</text>
+  <text x="56" y="46" class="sub">D&#x27;s work is tested by A · D writes the tests for B (core / top split, dual-core, write buffer) · D owns data_cache, the benchmark harness and the evidence</text>
+  <circle cx="32" cy="30" r="15" fill="#7a3fb0"/>
+  <text x="32" y="35" class="bt">D</text>
+  <text x="904" y="70" class="lblb">Where it sits</text>
+  <rect x="904" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="924" y="136" class="sub" text-anchor="middle">IF</text>
+  <rect x="908" y="84" width="32" height="9" rx="2" fill="#7a3fb0"/>
+  <rect x="948" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="968" y="136" class="sub" text-anchor="middle">ID</text>
+  <rect x="992" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1012" y="136" class="sub" text-anchor="middle">EX</text>
+  <rect x="1036" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1056" y="136" class="sub" text-anchor="middle">MEM</text>
+  <rect x="1080" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1100" y="136" class="sub" text-anchor="middle">WB</text>
+  <rect x="1124" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1144" y="136" class="sub" text-anchor="middle">ARB</text>
+  <rect x="1168" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1188" y="136" class="sub" text-anchor="middle">L2</text>
+  <rect x="1172" y="84" width="32" height="9" rx="2" fill="#7a3fb0"/>
+  <rect x="1212" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1232" y="136" class="sub" text-anchor="middle">MM</text>
+  <line x1="1122" y1="76" x2="1122" y2="140" stroke="#9aa4b2" stroke-width="1"/>
+  <text x="1188" y="150" class="sub" text-anchor="middle">memory path (in top)</text>
+  <text x="1012" y="150" class="sub" text-anchor="middle">inside each core</text>
+  <rect x="900" y="168" width="362" height="599" rx="8" fill="#fafbfc" stroke="#7a3fb0" stroke-width="1.6"/>
+  <rect x="908" y="178" width="346" height="22" rx="3" fill="#f1e7f8"/>
+  <text x="916" y="193" class="ttl2">You build</text>
+  <text x="918" y="208" class="lblb">1.</text>
+  <text x="934" y="208" class="lbl">Vbuddy testbench + F1 / PDF evidence (today →</text>
+  <text x="934" y="223" class="lbl">Thu 3, first)</text>
+  <text x="918" y="238" class="lblb">2.</text>
+  <text x="934" y="238" class="lbl">Dashboard on Vbuddy + terminal summary (Thu →</text>
+  <text x="934" y="253" class="lbl">Fri)</text>
+  <text x="918" y="268" class="lblb">3.</text>
+  <text x="934" y="268" class="lbl">I-cache, with a slow instr_mem behind it (Fri →</text>
+  <text x="934" y="283" class="lbl">Sat)</text>
+  <text x="918" y="298" class="lblb">4.</text>
+  <text x="934" y="298" class="lbl">L2 under the arbiter (Sun)</text>
+  <text x="916" y="313" class="sub">After Mon 7: demo script, videos and the README</text>
+  <text x="916" y="328" class="sub">results table. D leads; everyone sends their</text>
+  <text x="916" y="343" class="sub">numbers.</text>
+  <rect x="908" y="364" width="346" height="22" rx="3" fill="#f1e7f8"/>
+  <text x="916" y="379" class="ttl2">Done when</text>
+  <text x="920" y="394" class="lbl">•</text>
+  <text x="934" y="394" class="lbl">F1 video and gaussian / noisy / triangle PDF</text>
+  <text x="934" y="409" class="lbl">plots recorded for each tagged version</text>
+  <text x="920" y="424" class="lbl">•</text>
+  <text x="934" y="424" class="lbl">dashboard numbers equal the benchmark harness</text>
+  <text x="934" y="439" class="lbl">numbers</text>
+  <text x="920" y="454" class="lbl">•</text>
+  <text x="934" y="454" class="lbl">I-cache: every test passes with ICACHE_EN on</text>
+  <text x="920" y="469" class="lbl">•</text>
+  <text x="934" y="469" class="lbl">L2: same a0, fewer cycles at LATENCY 12</text>
+  <rect x="908" y="490" width="346" height="22" rx="3" fill="#f1e7f8"/>
+  <text x="916" y="505" class="ttl2">You write the tests for B</text>
+  <text x="920" y="520" class="lbl">•</text>
+  <text x="934" y="520" class="lbl">split (Thu 3): every doit.sh test and the</text>
+  <text x="934" y="535" class="lbl">benchmark unchanged</text>
+  <text x="920" y="550" class="lbl">•</text>
+  <text x="934" y="550" class="lbl">dual-core: two-core pdf a0; amoadd shared</text>
+  <text x="934" y="565" class="lbl">counter ends correct</text>
+  <text x="920" y="580" class="lbl">•</text>
+  <text x="934" y="580" class="lbl">write buffer: store then load to the same</text>
+  <text x="934" y="595" class="lbl">address; full buffer stalls</text>
+  <rect x="908" y="616" width="346" height="22" rx="3" fill="#f1e7f8"/>
+  <text x="916" y="631" class="ttl2">Talks to</text>
+  <text x="920" y="646" class="lbl">•</text>
+  <text x="934" y="646" class="lbl">everyone: dashboard signal names (agree Thu 3)</text>
+  <text x="920" y="661" class="lbl">•</text>
+  <text x="934" y="661" class="lbl">A: ICacheBusyF is a new hazard_unit input</text>
+  <text x="920" y="676" class="lbl">•</text>
+  <text x="934" y="676" class="lbl">C: L2 sits under the arbiter, same ports</text>
+  <rect x="908" y="697" width="346" height="22" rx="3" fill="#f1e7f8"/>
+  <text x="916" y="712" class="ttl2">If it slips</text>
+  <text x="920" y="727" class="lbl">•</text>
+  <text x="934" y="727" class="lbl">L2 is the first cut. The dashboard falls back to</text>
+  <text x="934" y="742" class="lbl">the terminal table, which needs no Vbuddy.</text>
+  <text x="20" y="82" class="ttl2">1 · Vbuddy testbench + evidence (today → Thu 3, first)</text>
+  <rect x="20" y="98" width="170" height="46" rx="4" class="D"/>
+  <text x="105.0" y="118.5" class="ttl2" text-anchor="middle">pick program</text>
+  <text x="105.0" y="133.5" class="sub" text-anchor="middle">f1.s, or pdf.s + a .mem</text>
+  <rect x="240" y="98" width="170" height="46" rx="4" class="D"/>
+  <text x="325.0" y="118.5" class="ttl2" text-anchor="middle">copy</text>
+  <text x="325.0" y="133.5" class="sub" text-anchor="middle">→ program.hex, data.hex</text>
+  <rect x="460" y="98" width="170" height="46" rx="4" class="D"/>
+  <text x="545.0" y="118.5" class="ttl2" text-anchor="middle">build</text>
+  <text x="545.0" y="133.5" class="sub" text-anchor="middle">verilator: top + vbuddy tb</text>
+  <rect x="680" y="98" width="170" height="46" rx="4" class="D"/>
+  <text x="765.0" y="118.5" class="ttl2" text-anchor="middle">run</text>
+  <text x="765.0" y="133.5" class="sub" text-anchor="middle">F1 or PDF mode</text>
+  <path d="M190,121.0 L240,121.0" class="w" marker-end="url(#arr)"/>
+  <text x="215.0" y="115.0" class="sub" text-anchor="middle"></text>
+  <path d="M410,121.0 L460,121.0" class="w" marker-end="url(#arr)"/>
+  <text x="435.0" y="115.0" class="sub" text-anchor="middle"></text>
+  <path d="M630,121.0 L680,121.0" class="w" marker-end="url(#arr)"/>
+  <text x="655.0" y="115.0" class="sub" text-anchor="middle"></text>
+  <text x="20" y="170" class="lbl">F1: every cycle, light bar = a0 &amp; 0xFF; trigger = the Vbuddy flag. Record a short video.</text>
+  <text x="20" y="185" class="lbl">PDF: run until the build loop has finished (a0 starts stepping through the bins), then plot each new a0. Plotting every cycle is far too slow.</text>
+  <text x="20" y="200" class="lbl">Evidence for each tagged version: F1 video, and PDF plots for gaussian, noisy and triangle. Reuse vbuddy.cpp from the labs.</text>
+  <text x="20" y="236" class="ttl2">2 · Dashboard (Thu → Fri)</text>
+  <rect x="20" y="248" width="150" height="20" fill="#efe3f8" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="95.0" y="262.0" class="lblb" text-anchor="middle">Vbuddy part</text>
+  <rect x="170" y="248" width="330" height="20" fill="#efe3f8" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="335.0" y="262.0" class="lblb" text-anchor="middle">shows</text>
+  <rect x="20" y="268" width="150" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="95.0" y="282.0" class="lbl" text-anchor="middle">7-segment</text>
+  <rect x="170" y="268" width="330" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="335.0" y="282.0" class="lbl" text-anchor="middle">CPI × 100 (e.g. 137 = CPI 1.37)</text>
+  <rect x="20" y="288" width="150" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="95.0" y="302.0" class="lbl" text-anchor="middle">light bar</text>
+  <rect x="170" y="288" width="330" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="335.0" y="302.0" class="lbl" text-anchor="middle">cache hit rate, 8 LEDs = 0–100 %</text>
+  <rect x="20" y="308" width="150" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="95.0" y="322.0" class="lbl" text-anchor="middle">TFT plot</text>
+  <rect x="170" y="308" width="330" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="335.0" y="322.0" class="lbl" text-anchor="middle">CPI over time, one point every N cycles</text>
+  <rect x="20" y="328" width="150" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="95.0" y="342.0" class="lbl" text-anchor="middle">terminal</text>
+  <rect x="170" y="328" width="330" height="20" fill="#ffffff" stroke="#7a3fb0" stroke-width="1.2"/>
+  <text x="335.0" y="342.0" class="lbl" text-anchor="middle">summary table at the end (no Vbuddy needed)</text>
+  <text x="520" y="262" class="lbl">Update every N = 1000 cycles: Vbuddy is slow.</text>
+  <text x="520" y="277" class="lbl"></text>
+  <text x="520" y="292" class="lbl">Wires already read by top-benchmark_tb.cpp:</text>
+  <text x="520" y="307" class="lbl">MemReadM, ReadReq, ReadDone, WriteDone</text>
+  <text x="520" y="322" class="lbl">Add now: MispredictE, StallF</text>
+  <text x="520" y="337" class="lbl">Add as features land: PrefetchHit (C),</text>
+  <text x="520" y="352" class="lbl">WbufFull (B), ICacheMiss, L2Hit (D)</text>
+  <text x="20" y="372" class="ttl2">3 · Instruction cache (Fri → Sat)</text>
+  <rect x="20" y="388" width="120" height="50" rx="4" class="D"/>
+  <text x="80.0" y="404.0" class="ttl" text-anchor="middle">instr_mem</text>
+  <text x="80.0" y="419.0" class="sub" text-anchor="middle">+ LATENCY, read half</text>
+  <text x="80.0" y="432.0" class="sub" text-anchor="middle">of M1–M3</text>
+  <rect x="190" y="388" width="150" height="50" rx="4" class="D new"/>
+  <text x="265.0" y="404.0" class="ttl" text-anchor="middle">I-cache</text>
+  <text x="265.0" y="419.0" class="sub" text-anchor="middle">data_cache.sv copy,</text>
+  <text x="265.0" y="432.0" class="sub" text-anchor="middle">no write path</text>
+  <rect x="390" y="388" width="120" height="50" rx="4" class="G"/>
+  <text x="450.0" y="410.5" class="ttl" text-anchor="middle">fetch</text>
+  <text x="450.0" y="425.5" class="sub" text-anchor="middle">InstrF</text>
+  <path d="M140,404 L190,404" class="bus" marker-end="url(#arrb)" marker-start="url(#arrb)"/>
+  <path d="M340,413 L390,413" class="w" marker-end="url(#arr)"/>
+  <path d="M265,438 L265,458" class="hz" marker-end="url(#arr)"/>
+  <text x="272" y="456" class="sig">ICacheBusyF → hazard_unit freezes F (A adds the input)</text>
+  <text x="540" y="400" class="lbl">Without LATENCY on instr_mem the I-cache has</text>
+  <text x="540" y="415" class="lbl">nothing to hide, so give it the read half of the</text>
+  <text x="540" y="430" class="lbl">main_mem handshake. Each core keeps its own copy.</text>
+  <text x="20" y="490" class="ttl2">4 · L2 (Sun)</text>
+  <rect x="20" y="506" width="120" height="50" rx="4" class="C new"/>
+  <text x="80.0" y="528.5" class="ttl" text-anchor="middle">arbiter</text>
+  <text x="80.0" y="543.5" class="sub" text-anchor="middle">(C)</text>
+  <rect x="190" y="506" width="150" height="50" rx="4" class="D new"/>
+  <text x="265.0" y="528.5" class="ttl" text-anchor="middle">L2</text>
+  <text x="265.0" y="543.5" class="sub" text-anchor="middle">data_cache.sv, bigger</text>
+  <rect x="390" y="506" width="120" height="50" rx="4" class="G"/>
+  <text x="450.0" y="528.5" class="ttl" text-anchor="middle">main_mem</text>
+  <text x="450.0" y="543.5" class="sub" text-anchor="middle">LATENCY 6</text>
+  <path d="M140,531 L190,531" class="bus" marker-end="url(#arrb)" marker-start="url(#arrb)"/>
+  <path d="M340,531 L390,531" class="bus" marker-end="url(#arrb)" marker-start="url(#arrb)"/>
+  <text x="540" y="516" class="lbl">Same M1–M3 ports on both sides: looks like main_mem</text>
+  <text x="540" y="531" class="lbl">to the arbiter and like an L1 to main_mem.</text>
+  <text x="540" y="546" class="lbl">16 KB (256 sets × 2 ways × 16 bytes), data only,</text>
+  <text x="540" y="561" class="lbl">write-through: stores update L2 if present and</text>
+  <text x="540" y="576" class="lbl">always go on to main_mem. L2_LATENCY = 2.</text>
+  <text x="20" y="789" class="sub">Diagram wrong or out of date? Open a &quot;Diagram error / change request&quot; issue.</text>
+</svg>
