@@ -5,7 +5,7 @@ module ex_mem(
     input logic RegWriteE,
     input logic MemWriteE,
     input logic MemReadE,
-    input logic AmoE,
+    input logic AmoE, BincE,
     input logic [31:0] ExecResultE,
     input logic [31:0] WriteDataE,
     input logic [4:0] RdE,
@@ -13,7 +13,7 @@ module ex_mem(
     output logic RegWriteM,
     output logic MemWriteM,
     output logic MemReadM,
-    output logic AmoM,
+    output logic AmoM, BincM,
     output logic [31:0] ExecResultM,
     output logic [31:0] WriteDataM,
     output logic [4:0] RdM,
@@ -26,6 +26,7 @@ always_ff @(posedge clk) begin
         MemWriteM <= 1'b0;
         MemReadM <= 1'b0;
         AmoM <= 1'b0;
+        BincM <= 1'b0;
         ExecResultM <= 32'b0;
         WriteDataM <= 32'b0;
         RdM <= 5'b0;
@@ -36,6 +37,7 @@ always_ff @(posedge clk) begin
         MemWriteM <= MemWriteE;
         MemReadM <= MemReadE;
         AmoM <= AmoE;
+        BincM <= BincE;
         ExecResultM <= ExecResultE;
         WriteDataM <= WriteDataE;
         RdM <= RdE;

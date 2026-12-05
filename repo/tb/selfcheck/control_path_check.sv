@@ -14,7 +14,8 @@ module control_path_check;
   logic [1:0] ResultSrc, oldResultSrc, oldPCSrc;
   logic [3:0] ALUControl, oldALUControl;
 
-  control_unit decoder (.*);
+  logic BincD;
+  control_unit #(.BINC_EN(0)) decoder (.*);
   phase1_control old_decoder (
     .BranchTaken(1'b1), .RegWrite(oldRegWrite), .ALUSrc(oldALUSrc),
     .ALUSrcA(oldALUSrcA), .MemWrite(oldMemWrite), .ImmSrc(oldImmSrc),
@@ -26,7 +27,7 @@ module control_path_check;
   logic [1:0] ForwardAE, ForwardBE;
   logic StallF, StallD, StallE, StallM, FlushD, FlushE, FlushW;
 
-  hazard_unit hazard (.MispredictE(injectedMispredict), .ICacheBusyF(1'b0), .*);
+  hazard_unit hazard (.MispredictE(injectedMispredict), .ICacheBusyF(1'b0), .RmwBusyM(1'b0), .*);
 
   logic BranchE, JumpE, JalrE, BranchTakenE, PredTakenE;
   logic [31:0] ALUResultE, PCTargetE, PCPlus4E, PredTargetE;

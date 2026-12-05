@@ -25,6 +25,7 @@ protected:
         top->RegWriteW = 0;
         top->MispredictE = 0;
         top->MemBusyM = 0;
+        top->RmwBusyM = 0;
     }
 };
 
@@ -147,4 +148,13 @@ TEST_F(HazardUnitTestbench, Priority)
     top->Rs1D = 0;
     top->eval();
     EXPECT_EQ(top->StallF, 0);
+}
+TEST_F(HazardUnitTestbench, RmwWaitHoldsAllStagesOverRedirect)
+{
+    top->RmwBusyM = 1;
+    top->MispredictE = 1;
+    top->eval();
+    EXPECT_TRUE(top->StallF && top->StallD && top->StallE && top->StallM);
+    EXPECT_TRUE(top->FlushW);
+    EXPECT_FALSE(top->FlushD || top->FlushE);
 }
