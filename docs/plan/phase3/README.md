@@ -151,7 +151,16 @@ The benchmark harness (D) gives **cycles until `a0` first holds its final value*
 | + `binc` (pdf rewritten) | | | | |
 | + second core (two-core pdf) | | | | |
 
-Plus: an M extension program against its shift-and-add version, one Vbuddy video per feature (off vs on), the F1 video and PDF plots for each tagged version.
+The arithmetic microbenchmarks use identical positive operands and write `a0` only once. Each measurement starts immediately after reset and ends on the first cycle with the expected result. Both programs then loop on the final instruction. These are simulated cycle counts for the complete programs, including operand setup and writeback.
+
+| Operation | Final `a0` | RV32I software cycles | RV32M instruction cycles | Speedup |
+|---|---:|---:|---:|---:|
+| 12,345 × 987 | 12,184,515 | 77 (shift and add) | 9 (`mul`) | 8.56× |
+| 12,184,515 ÷ 987 | 12,345 | 301 (binary long division) | 42 (`div`) | 7.17× |
+
+Run `bash repo/tb/run_m_benchmark.sh` from the repository root. The runner checks that both software programs assemble for RV32I, runs them with `M_EN=0`, then runs all four programs with `M_EN=1`. Other feature switches keep their defaults. The software programs give the same result and cycle count in both configurations.
+
+The demo evidence also includes one Vbuddy video per feature (off vs on), the F1 video and PDF plots for each tagged version.
 
 ## Ground rules
 
