@@ -4,7 +4,8 @@ module core #(
     /* verilator lint_off UNUSED */
     parameter HART_ID = 0,
     /* verilator lint_on UNUSED */
-    parameter ICACHE_EN = 0 // 1: instruction cache in front of a slow instruction memory
+    parameter ICACHE_EN = 0, // 1: instruction cache in front of a slow instruction memory
+    parameter bit M_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -52,7 +53,10 @@ logic MispredictE;
 logic [31:0] RedirectPCE;
 logic StallE, FlushE;
 logic [1:0] ForwardAE, ForwardBE;
-logic StallM, FlushW;
+logic StallM, FlushM, FlushW;
+logic MulDivD, MulDivE, DivBusyE;
+logic MulDivM /* verilator public_flat_rd */;
+logic [31:0] MulDivResultE, ALUOutE;
 logic MemBusyM;
 
 
@@ -205,7 +209,8 @@ if_id fd_pipeline_reg(
 );
 
 // Decode Stage Instantiation
-control_unit control(
+control_unit #(.M_EN(M_EN)) control(
+    .MulDivD(MulDivD),
     .RegWrite(RegWriteD),
     .ALUControl(ALUControlD),
     .ALUSrc(ALUSrcD),
@@ -243,6 +248,8 @@ regfile #(.DATA_WIDTH(32), .ADDR_WIDTH(5)) rf(
 );
 
 id_ex de_pipeline_reg(
+    .MulDivD(MulDivD),
+    .MulDivE(MulDivE),
     .clk(clk),
     .rst(rst),
     .en(~StallE),
@@ -349,9 +356,22 @@ alu #(.DATA_WIDTH(32)) alu_unit(
 );
 /* verilator lint_on PINCONNECTEMPTY */
 
+// An older MEM request must release its forwarded operands before DIV starts.
+mul_div muldiv(
+    .clk(clk),
+    .rst(rst),
+    .MulDivE(MulDivE && !MemBusyM),
+    .funct3E(funct3E),
+    .SrcAE(SrcAE),
+    .SrcBE(SrcBE),
+    .MulDivResultE(MulDivResultE),
+    .DivBusyE(DivBusyE)
+);
+assign ALUOutE = MulDivE ? MulDivResultE : ALUResultE;
+
 mux4 #(.DATA_WIDTH(32)) execresult_mux(
-    .in0(ALUResultE),
-    .in1(AmoE ? ForwardedAE : ALUResultE),  // atomic address is rs1; WriteDataE carries rs2
+    .in0(ALUOutE),
+    .in1(AmoE ? ForwardedAE : ALUOutE),  // atomic address is rs1; WriteDataE carries rs2
     .in2(PCPlus4E),
     .in3(ImmExtE),
     .sel(ResultSrcE),
@@ -384,6 +404,9 @@ redirect_unit redirect(
 );
 
 ex_mem em_pipeline_reg(
+    .clr(FlushM),
+    .MulDivE(MulDivE),
+    .MulDivM(MulDivM),
     .clk(clk),
     .rst(rst),
     .en(~StallM),
@@ -464,6 +487,8 @@ mux #(.DATA_WIDTH(32)) result_mux(
 // Hazard Unit Instantiation
 
 hazard_unit hazard(
+    .DivBusyE(DivBusyE),
+    .FlushM(FlushM),
     .Rs1D(Rs1D),
     .Rs2D(Rs2D),
     .Rs1E(Rs1E),

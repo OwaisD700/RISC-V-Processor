@@ -1,7 +1,8 @@
 module ex_mem(
     input logic clk,
     input logic rst,
-    input logic en,
+    input logic en, clr,
+    input logic MulDivE,
     input logic RegWriteE,
     input logic MemWriteE,
     input logic MemReadE,
@@ -10,6 +11,7 @@ module ex_mem(
     input logic [31:0] WriteDataE,
     input logic [4:0] RdE,
     input logic [2:0] funct3E,
+    output logic MulDivM,
     output logic RegWriteM,
     output logic MemWriteM,
     output logic MemReadM,
@@ -21,7 +23,8 @@ module ex_mem(
 );
 
 always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || clr) begin
+        MulDivM <= 1'b0;
         RegWriteM <= 1'b0;
         MemWriteM <= 1'b0;
         MemReadM <= 1'b0;
@@ -32,6 +35,7 @@ always_ff @(posedge clk) begin
         funct3M <= 3'b0;
     end 
     else if(en) begin
+        MulDivM <= MulDivE;
         RegWriteM <= RegWriteE;
         MemWriteM <= MemWriteE;
         MemReadM <= MemReadE;

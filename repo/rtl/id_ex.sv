@@ -3,6 +3,7 @@ module id_ex(
     input logic rst,
     input logic en,
     input logic clr,
+    input logic MulDivD,
     input logic RegWriteD,
     input logic [1:0] ResultSrcD,
     input logic MemWriteD,
@@ -25,6 +26,7 @@ module id_ex(
     input logic [2:0] funct3D,
     input logic PredTakenD,
     input logic [31:0] PredTargetD,
+    output logic MulDivE,
     output logic RegWriteE,
     output logic [1:0] ResultSrcE,
     output logic MemWriteE,
@@ -51,6 +53,7 @@ module id_ex(
 
 always_ff @(posedge clk) begin
     if(rst || clr) begin
+        MulDivE <= 1'b0;
         RegWriteE <= 1'b0;
         ResultSrcE <= 2'b0;
         MemWriteE <= 1'b0;
@@ -75,6 +78,7 @@ always_ff @(posedge clk) begin
         PredTargetE <= 32'b0;
     end
     else if(en) begin
+        MulDivE <= MulDivD;
         RegWriteE <= RegWriteD;
         ResultSrcE <= ResultSrcD;
         MemWriteE <= MemWriteD;

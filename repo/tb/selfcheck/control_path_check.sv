@@ -14,6 +14,8 @@ module control_path_check;
   logic [1:0] ResultSrc, oldResultSrc, oldPCSrc;
   logic [3:0] ALUControl, oldALUControl;
 
+  assign funct7 = {1'b0, funct7b5, 5'b0};
+  logic MulDivD;
   control_unit decoder (.*);
   phase1_control old_decoder (
     .BranchTaken(1'b1), .RegWrite(oldRegWrite), .ALUSrc(oldALUSrc),
@@ -26,7 +28,10 @@ module control_path_check;
   logic [1:0] ForwardAE, ForwardBE;
   logic StallF, StallD, StallE, StallM, FlushD, FlushE, FlushW;
 
-  hazard_unit hazard (.MispredictE(injectedMispredict), .ICacheBusyF(1'b0), .*);
+  logic ICacheBusyF, DivBusyE, FlushM;
+  assign ICacheBusyF = 1'b0;
+  assign DivBusyE = 1'b0;
+  hazard_unit hazard (.MispredictE(injectedMispredict), .*);
 
   logic BranchE, JumpE, JalrE, BranchTakenE, PredTakenE;
   logic [31:0] ALUResultE, PCTargetE, PCPlus4E, PredTargetE;
@@ -46,7 +51,6 @@ module control_path_check;
   task automatic check_decoder();
     for (int i = 0; i < (1 << 11); i++) begin
       {op, funct3, funct7b5} = 11'(i);
-      funct7 = {1'b0, funct7b5, 5'b0};
       #1;
       if (op == 7'h2f && funct3 == 3'b010 && funct7[6:2] == 0) begin
         if (!AmoD || !RegWrite || !MemRead || !MemWrite || ResultSrc != 2'b01)
