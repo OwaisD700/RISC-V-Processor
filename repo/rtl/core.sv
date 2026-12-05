@@ -296,13 +296,24 @@ id_ex de_pipeline_reg(
 
 // Execute Stage Instantiation
 
+logic [31:0] ForwardMuxAE, ForwardMuxBE;
+held_operands operands(
+    .clk(clk),
+    .rst(rst),
+    .StallE(StallE),
+    .ForwardedAE(ForwardMuxAE),
+    .ForwardedBE(ForwardMuxBE),
+    .OperandAE(ForwardedAE),
+    .OperandBE(WriteDataE)
+);
+
 mux4 #(.DATA_WIDTH(32)) fwd_a_mux(
     .in0(RD1E),
     .in1(ResultW),
     .in2(ExecResultM),
     .in3(32'b0),
     .sel(ForwardAE),
-    .out(ForwardedAE)
+    .out(ForwardMuxAE)
 );
 
 mux4 #(.DATA_WIDTH(32)) fwd_b_mux(
@@ -311,7 +322,7 @@ mux4 #(.DATA_WIDTH(32)) fwd_b_mux(
     .in2(ExecResultM),
     .in3(32'b0),
     .sel(ForwardBE),
-    .out(WriteDataE)
+    .out(ForwardMuxBE)
 );
 
 mux #(.DATA_WIDTH(32)) alu_src_a_mux(
