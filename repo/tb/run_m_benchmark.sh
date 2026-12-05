@@ -26,7 +26,7 @@ for enabled in 0 1; do
     echo "M_EN=$enabled"
     verilator --cc --exe --build --trace -Wall -Wno-fatal --top-module top \
         --prefix Vdut --Mdir "obj_$enabled" "-GM_EN=$enabled" \
-        -CFLAGS "$cflags" -LDFLAGS "$libs" -y "$rtl" "$rtl/top.sv" \
+        -CFLAGS "-std=c++17${cflags:+ $cflags}" -LDFLAGS "$libs" -y "$rtl" "$rtl/top.sv" \
         "$tb/optional/top-m-benchmark_tb.cpp"
     if [[ $enabled == 0 ]]; then
         "./obj_$enabled/Vdut" --gtest_filter='*MultiplyShiftAndAdd:*DivideLongDivision'
