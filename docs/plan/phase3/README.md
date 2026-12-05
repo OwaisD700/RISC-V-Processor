@@ -151,7 +151,30 @@ The benchmark harness (D) gives **cycles until `a0` first holds its final value*
 | + `binc` (pdf rewritten) | | | | |
 | + second core (two-core pdf) | | | | |
 
-Plus: an M extension program against its shift-and-add version, one Vbuddy video per feature (off vs on), the F1 video and PDF plots for each tagged version.
+The arithmetic microbenchmarks use identical positive operands and write `a0` only once. Each measurement starts immediately after reset and ends on the first cycle with the expected result. Both programs then loop on the final instruction. These are simulated cycle counts for the complete programs, including operand setup and writeback.
+
+| Operation | Final `a0` | RV32I software cycles | RV32M instruction cycles | Speedup |
+|---|---:|---:|---:|---:|
+| 12,345 × 987 | 12,184,515 | 77 (shift and add) | 9 (`mul`) | 8.56× |
+| 12,184,515 ÷ 987 | 12,345 | 301 (binary long division) | 42 (`div`) | 7.17× |
+
+Run `bash repo/tb/run_m_benchmark.sh` from the repository root. The runner checks that both software programs assemble for RV32I, runs them with `M_EN=0`, then runs all four programs with `M_EN=1`. Other feature switches keep their defaults. The software programs give the same result and cycle count in both configurations.
+
+The demo evidence also includes one Vbuddy video per feature (off vs on), the F1 video and PDF plots for each tagged version.
+
+### Measured effect of `binc` on the PDF loop
+
+The two single-core runs use the same input files, cache and predictor. Each count ends when `a0` first reaches the expected result after reset. A separate byte-array reference checks all 256 backing-memory bins, including bin 255, which the display checksum skips. The measurement isolates the custom instruction from the other proposed Phase 3 optimisations. [Reproduce both distributions](../../../repo/tb/benchmark_binc.sh)
+
+| CPU and program | Gaussian cycles (`a0 = 15363`) | Triangle cycles (`a0 = 39404`) |
+|---|---:|---:|
+| Original core split (`2b357df`), original program | 256,309 | 651,451 |
+| Forwarded operands held across memory stalls, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=0`, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=1`, original program | 256,300 | 651,442 |
+| Same repaired core, `BINC_EN=1`, rewritten program | 210,211 | 533,230 |
+
+The rewritten loop executes five instructions per sample in place of eight. Across the same samples it saved **46,089 cycles (17.98%)** for Gaussian and **118,212 cycles (18.15%)** for triangle. The original program took the same number of cycles with either setting of `BINC_EN`. The nine-cycle change in the original program predates the custom instruction and was reproduced on the separate forwarding repair.
 
 ## Ground rules
 

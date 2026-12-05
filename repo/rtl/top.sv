@@ -1,6 +1,7 @@
 module top #(
     parameter DATA_WIDTH = 32,
-    parameter ICACHE_EN = 0
+    parameter ICACHE_EN = 0,
+    parameter bit M_EN = 0, BINC_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -23,7 +24,7 @@ logic [2:0] WriteFunct3;
 logic Lock;
 /* verilator lint_on UNUSED */
 
-core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN)) core0(
+core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN)) core0(
     .clk(clk),
     .rst(rst),
     .trigger(trigger),
