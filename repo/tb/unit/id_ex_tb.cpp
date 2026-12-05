@@ -30,6 +30,7 @@ protected:
         top->ResultSrcD = on ? 2 : 1;
         top->MemWriteD = on;
         top->MemReadD = on;
+        top->AmoD = on;
         top->ALUControlD = on ? 0b1001 : 0b0110;
         top->ALUSrcD = on;
         top->ALUSrcAD = on;
@@ -56,6 +57,7 @@ protected:
         EXPECT_EQ(top->ResultSrcE, on ? 2 : 1);
         EXPECT_EQ(top->MemWriteE, on);
         EXPECT_EQ(top->MemReadE, on);
+        EXPECT_EQ(top->AmoE, on);
         EXPECT_EQ(top->ALUControlE, on ? 0b1001 : 0b0110);
         EXPECT_EQ(top->ALUSrcE, on);
         EXPECT_EQ(top->ALUSrcAE, on);
@@ -81,6 +83,7 @@ protected:
         EXPECT_EQ(top->RegWriteE, 0);
         EXPECT_EQ(top->MemWriteE, 0);
         EXPECT_EQ(top->MemReadE, 0);
+        EXPECT_EQ(top->AmoE, 0);
         EXPECT_EQ(top->BranchE, 0);
         EXPECT_EQ(top->JumpE, 0);
         EXPECT_EQ(top->JalrE, 0);

@@ -7,6 +7,7 @@ module id_ex(
     input logic [1:0] ResultSrcD,
     input logic MemWriteD,
     input logic MemReadD,
+    input logic AmoD,
     input logic [3:0] ALUControlD,
     input logic ALUSrcD,
     input logic ALUSrcAD,
@@ -28,6 +29,7 @@ module id_ex(
     output logic [1:0] ResultSrcE,
     output logic MemWriteE,
     output logic MemReadE,
+    output logic AmoE,
     output logic [3:0] ALUControlE,
     output logic ALUSrcE,
     output logic ALUSrcAE,
@@ -53,6 +55,7 @@ always_ff @(posedge clk) begin
         ResultSrcE <= 2'b0;
         MemWriteE <= 1'b0;
         MemReadE <= 1'b0;
+        AmoE <= 1'b0;
         ALUControlE <= 4'b0;
         ALUSrcE <= 1'b0;
         ALUSrcAE <= 1'b0;
@@ -76,6 +79,7 @@ always_ff @(posedge clk) begin
         ResultSrcE <= ResultSrcD;
         MemWriteE <= MemWriteD;
         MemReadE <= MemReadD;
+        AmoE <= AmoD;
         ALUControlE <= ALUControlD;
         ALUSrcE <= ALUSrcD;
         ALUSrcAE <= ALUSrcAD;

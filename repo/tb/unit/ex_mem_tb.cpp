@@ -29,6 +29,7 @@ protected:
         top->RegWriteE = on;
         top->MemWriteE = on;
         top->MemReadE = on;
+        top->AmoE = on;
         top->ExecResultE = base + 1;
         top->WriteDataE = base + 2;
         top->RdE = on ? 3 : 6;
@@ -41,6 +42,7 @@ protected:
         EXPECT_EQ(top->RegWriteM, on);
         EXPECT_EQ(top->MemWriteM, on);
         EXPECT_EQ(top->MemReadM, on);
+        EXPECT_EQ(top->AmoM, on);
         EXPECT_EQ(top->ExecResultM, base + 1);
         EXPECT_EQ(top->WriteDataM, base + 2);
         EXPECT_EQ(top->RdM, on ? 3 : 6);
@@ -53,6 +55,7 @@ protected:
         EXPECT_EQ(top->RegWriteM, 0);
         EXPECT_EQ(top->MemWriteM, 0);
         EXPECT_EQ(top->MemReadM, 0);
+        EXPECT_EQ(top->AmoM, 0);
         EXPECT_EQ(top->ExecResultM, 0u);
         EXPECT_EQ(top->WriteDataM, 0u);
         EXPECT_EQ(top->RdM, 0);

@@ -76,7 +76,7 @@ assign funct3D = InstrD[14:12];
 logic [31:0] RD1D, RD2D, ImmExtD;
 
 // control unit outputs
-logic RegWriteD, MemWriteD, MemReadD;
+logic RegWriteD, MemWriteD, MemReadD, AmoD;
 logic [1:0] ResultSrcD;
 logic [3:0] ALUControlD;
 logic ALUSrcD, ALUSrcAD;
@@ -86,7 +86,7 @@ logic BranchD, JumpD, JalrD;
 // Execute Stage
 
 // outputs of id_ex: control
-logic RegWriteE, MemWriteE, MemReadE;
+logic RegWriteE, MemWriteE, MemReadE, AmoE;
 logic [1:0] ResultSrcE;
 logic [3:0] ALUControlE;
 logic ALUSrcE, ALUSrcAE;
@@ -110,7 +110,7 @@ logic [31:0] PCTargetE;
 logic BranchTakenE;
 
 // Memory Stage
-logic RegWriteM, MemWriteM, MemReadM;
+logic RegWriteM, MemWriteM, MemReadM, AmoM;
 logic [31:0] ExecResultM, WriteDataM, ReadDataM;
 logic [4:0] RdM;
 logic [2:0] funct3M;
@@ -216,6 +216,8 @@ control_unit control(
     .op(InstrD[6:0]),
     .funct3(InstrD[14:12]),
     .funct7b5(InstrD[30]),
+    .funct7(InstrD[31:25]),
+    .AmoD(AmoD),
     .MemRead(MemReadD),
     .Branch(BranchD),
     .Jump(JumpD),
@@ -260,6 +262,7 @@ id_ex de_pipeline_reg(
     .ResultSrcD(ResultSrcD),
     .MemWriteD(MemWriteD),
     .MemReadD(MemReadD),
+    .AmoD(AmoD),
     .ALUControlD(ALUControlD),
     .ALUSrcD(ALUSrcD),
     .ALUSrcAD(ALUSrcAD),
@@ -281,6 +284,7 @@ id_ex de_pipeline_reg(
     .ResultSrcE(ResultSrcE),
     .MemWriteE(MemWriteE),
     .MemReadE(MemReadE),
+    .AmoE(AmoE),
     .ALUControlE(ALUControlE),
     .ALUSrcE(ALUSrcE),
     .ALUSrcAE(ALUSrcAE),
@@ -336,7 +340,7 @@ alu #(.DATA_WIDTH(32)) alu_unit(
 
 mux4 #(.DATA_WIDTH(32)) execresult_mux(
     .in0(ALUResultE),
-    .in1(ALUResultE),
+    .in1(AmoE ? ForwardedAE : ALUResultE),  // atomic address is rs1; WriteDataE carries rs2
     .in2(PCPlus4E),
     .in3(ImmExtE),
     .sel(ResultSrcE),
@@ -375,6 +379,7 @@ ex_mem em_pipeline_reg(
     .RegWriteE(RegWriteE),
     .MemWriteE(MemWriteE),
     .MemReadE(MemReadE),
+    .AmoE(AmoE),
     .ExecResultE(ExecResultE),
     .WriteDataE(WriteDataE),
     .RdE(RdE),
@@ -382,6 +387,7 @@ ex_mem em_pipeline_reg(
     .RegWriteM(RegWriteM),
     .MemWriteM(MemWriteM),
     .MemReadM(MemReadM),
+    .AmoM(AmoM),
     .ExecResultM(ExecResultM),
     .WriteDataM(WriteDataM),
     .RdM(RdM),
@@ -392,11 +398,16 @@ assign PCTargetE = PCE + ImmExtE;
 
 // Memory Stage Instantiation
 
+// Until the shared RMW sequencer handles AmoM, never issue an unlocked store
+// or forward/write back an ordinary cache response for an atomic instruction.
+logic normalRegWriteM;
+assign normalRegWriteM = RegWriteM && !AmoM;
+
 data_cache cache_unit(
     .clk(clk),
     .rst(rst),
-    .MemRead(MemReadM),
-    .MemWrite(MemWriteM),
+    .MemRead(MemReadM && !AmoM),
+    .MemWrite(MemWriteM && !AmoM),
     .A(ExecResultM),
     .WD(WriteDataM),
     .funct3(funct3M),
@@ -418,7 +429,7 @@ mem_wb mw_pipeline_reg(
     .rst(rst),
     .en(1'b1),
     .clr(FlushW),
-    .RegWriteM(RegWriteM),
+    .RegWriteM(normalRegWriteM),
     .MemReadM(MemReadM),
     .ExecResultM(ExecResultM),
     .ReadDataM(ReadDataM),
@@ -449,7 +460,7 @@ hazard_unit hazard(
     .RdE(RdE),
     .MemReadE(MemReadE),
     .RdM(RdM),
-    .RegWriteM(RegWriteM),
+    .RegWriteM(normalRegWriteM),
     .RdW(RdW),
     .RegWriteW(RegWriteW),
     .MispredictE(MispredictE),

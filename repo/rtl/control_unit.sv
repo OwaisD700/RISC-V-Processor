@@ -2,6 +2,8 @@ module control_unit (
   input  logic [6:0] op,
   input  logic [2:0] funct3,
   input  logic       funct7b5,
+  input  logic [6:0] funct7,
+  output logic       AmoD,
   output logic       RegWrite,
   output logic       ALUSrc,
   output logic       ALUSrcA,
@@ -16,6 +18,7 @@ module control_unit (
 );
   localparam logic [6:0] OP_REG    = 7'b0110011;
   localparam logic [6:0] OP_IMM    = 7'b0010011;
+  localparam logic [6:0] OP_AMO    = 7'b0101111;
   localparam logic [6:0] OP_LOAD   = 7'b0000011;
   localparam logic [6:0] OP_STORE  = 7'b0100011;
   localparam logic [6:0] OP_BRANCH = 7'b1100011;
@@ -47,6 +50,7 @@ module control_unit (
   assign valid_imm_funct = !funct7b5 || funct3 != 3'b001;
 
   always_comb begin
+    AmoD = 1'b0;
     RegWrite = 1'b0;
     ALUSrc = 1'b0;
     ALUSrcA = 1'b0;
@@ -83,6 +87,16 @@ module control_unit (
           ALUSrc = 1'b1;
           RegWrite = 1'b1;
           MemRead = 1'b1;
+          ResultSrc = RESULT_MEM;
+        end
+      end
+      OP_AMO: begin
+        // The low two bits are aq/rl; all four orderings use the same locked operation.
+        if (funct3 == 3'b010 && funct7 inside {[7'b0000000:7'b0000011]}) begin
+          AmoD = 1'b1;
+          RegWrite = 1'b1;
+          MemRead = 1'b1;
+          MemWrite = 1'b1;
           ResultSrc = RESULT_MEM;
         end
       end
