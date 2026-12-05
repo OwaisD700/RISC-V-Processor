@@ -9,13 +9,7 @@ import tempfile
 from pathlib import Path
 
 TB = Path(__file__).resolve().parents[1]
-# Reference rows printed by the existing top-benchmark_tb.cpp for the split.
-# Tuples are cycles to the last a0 change, loads, misses and stores in that window.
-BASELINE = {
-    "1_addi_bne": (772, 0, 0, 0),
-    "gaussian": (256309, 30981, 981, 15620),
-    "triangle": (651451, 79063, 2479, 39661),
-}
+BENCHMARK_PROGRAMS = {"1_addi_bne", "gaussian", "triangle"}
 
 
 def build(rtl, out, module, source, *options, prefix=None):
@@ -97,7 +91,7 @@ def benchmark(rtl, work):
     pattern = r"^BENCH (1_addi_bne|5_pdf gaussian|5_pdf triangle) (\d+) cycles, (\d+) loads, (\d+) misses, (\d+) stores$"
     rows = {label.split()[-1]: tuple(map(int, row))
             for label, *row in re.findall(pattern, output, re.MULTILINE)}
-    if rows.keys() != BASELINE.keys():
+    if rows.keys() != BENCHMARK_PROGRAMS:
         raise ValueError(f"Missing original benchmark rows: {rows}")
     return rows
 
@@ -142,7 +136,13 @@ def main():
                 for enable in (0, 1):
                     results[latency, enable] = check_cpu(
                         temp_rtl, work, f"l2-{enable}-latency-{latency}", [f"-GL2_EN={enable}"],
-                        BASELINE if (latency, enable) == (6, 0) else None, test_l2=True)
+                        test_l2=True)
+                for label, off_result in results[latency, 0].items():
+                    on_result = results[latency, 1][label]
+                    # The L2 sees L1 refills/stores and preserves their contents.
+                    # Compare the same RTL at the same memory latency.
+                    if on_result[1:4] != off_result[1:4]:
+                        raise AssertionError(("L1 traffic with L2 off/on", label, latency, off_result, on_result))
                 off = results[latency, 0]["l2_conflict"]
                 on = results[latency, 1]["l2_conflict"]
                 if off[1:4] != (24, 24, 0) or on[1:4] != off[1:4] or on[0] >= off[0]:

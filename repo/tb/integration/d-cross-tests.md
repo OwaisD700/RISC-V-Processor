@@ -32,7 +32,7 @@ The physical dashboard executable builds on Verilator 5.052. A run on a connecte
 
 ## L2
 
-The test runs all five supplied programs, both PDF datasets and a three-line conflict program in four configurations. PR #52 uses the default `main_mem.LATENCY` in two generate arms. The runner binds the requested latency on both instances in a temporary copy of `top.sv`. It exercises the PR's actual cache, core and memory RTL.
+The test runs all five supplied programs, both PDF datasets and a three-line conflict program in four configurations. At each latency it checks both L2 settings against the same architectural outputs and compares their L1 load, miss and store counts. The cycle totals below record the tested revision. PR #52 uses the default `main_mem.LATENCY` in two generate arms. The runner binds the requested latency on both instances in a temporary copy of `top.sv`. It exercises the PR's actual cache, core and memory RTL.
 
 | Main memory latency | L2 | Conflict cycles | Gaussian cycles | Triangle cycles |
 |---:|---|---:|---:|---:|
