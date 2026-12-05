@@ -27,6 +27,7 @@ protected:
         top->op = 0;
         top->funct3 = 0;
         top->funct7b5 = 0;
+        top->funct7 = 0;
     }
 };
 
@@ -542,6 +543,26 @@ TEST_F(ControlUnitTestbench, ReservedMemoryAndJalrInstructionsHaveNoSideEffects)
         expectKind(Kind::Other);
         EXPECT_EQ(top->RegWrite, 0u);
         EXPECT_EQ(top->MemWrite, 0u);
+    }
+}
+
+TEST_F(ControlUnitTestbench, OnlyAmoaddWordEnablesAtomicControls)
+{
+    top->op = 0b0101111;
+    for (unsigned upper = 0; upper < 128; ++upper) {
+        for (unsigned width = 0; width < 8; ++width) {
+            top->funct7 = upper;
+            top->funct7b5 = (upper >> 5) & 1;
+            top->funct3 = width;
+            top->eval();
+            bool valid = (upper >> 2) == 0 && width == 2;
+            EXPECT_EQ(top->AmoD, valid);
+            EXPECT_EQ(top->RegWrite, valid);
+            EXPECT_EQ(top->MemRead, valid);
+            EXPECT_EQ(top->MemWrite, valid);
+            EXPECT_EQ(top->ResultSrc, valid ? 1u : 0u);
+            EXPECT_EQ(top->Branch | top->Jump | top->Jalr, 0u);
+        }
     }
 }
 

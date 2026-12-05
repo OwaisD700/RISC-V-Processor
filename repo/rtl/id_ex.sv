@@ -3,10 +3,12 @@ module id_ex(
     input logic rst,
     input logic en,
     input logic clr,
+    input logic MulDivD,
     input logic RegWriteD,
     input logic [1:0] ResultSrcD,
     input logic MemWriteD,
     input logic MemReadD,
+    input logic AmoD, BincD,
     input logic [3:0] ALUControlD,
     input logic ALUSrcD,
     input logic ALUSrcAD,
@@ -24,10 +26,12 @@ module id_ex(
     input logic [2:0] funct3D,
     input logic PredTakenD,
     input logic [31:0] PredTargetD,
+    output logic MulDivE,
     output logic RegWriteE,
     output logic [1:0] ResultSrcE,
     output logic MemWriteE,
     output logic MemReadE,
+    output logic AmoE, BincE,
     output logic [3:0] ALUControlE,
     output logic ALUSrcE,
     output logic ALUSrcAE,
@@ -49,10 +53,13 @@ module id_ex(
 
 always_ff @(posedge clk) begin
     if(rst || clr) begin
+        MulDivE <= 1'b0;
         RegWriteE <= 1'b0;
         ResultSrcE <= 2'b0;
         MemWriteE <= 1'b0;
         MemReadE <= 1'b0;
+        AmoE <= 1'b0;
+        BincE <= 1'b0;
         ALUControlE <= 4'b0;
         ALUSrcE <= 1'b0;
         ALUSrcAE <= 1'b0;
@@ -72,10 +79,13 @@ always_ff @(posedge clk) begin
         PredTargetE <= 32'b0;
     end
     else if(en) begin
+        MulDivE <= MulDivD;
         RegWriteE <= RegWriteD;
         ResultSrcE <= ResultSrcD;
         MemWriteE <= MemWriteD;
         MemReadE <= MemReadD;
+        AmoE <= AmoD;
+        BincE <= BincD;
         ALUControlE <= ALUControlD;
         ALUSrcE <= ALUSrcD;
         ALUSrcAE <= ALUSrcAD;

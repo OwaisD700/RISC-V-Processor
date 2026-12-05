@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 893" width="1280" height="893" font-family="Helvetica, Arial, sans-serif">
+  <title>Package B · core / top split, dual-core, write buffer</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/>
+    </marker>
+    <style>
+      .w   { stroke:#333; stroke-width:1.6; fill:none; }
+      .wt  { stroke:#333; stroke-width:1.1; fill:none; }
+      .bus { stroke:#666; stroke-width:3; fill:none; }
+      .fwd { stroke:#2e8b47; stroke-width:1.8; fill:none; stroke-dasharray:6 3; }
+      .hz  { stroke:#c46f12; stroke-width:1.6; fill:none; stroke-dasharray:3 3; }
+      .mem { stroke:#7a3fb0; stroke-width:1.8; fill:none; }
+      .lbl { font-size:11px; fill:#333; }
+      .lblb{ font-size:11px; fill:#333; font-weight:bold; }
+      .sig { font-size:10.5px; fill:#1f5fbf; font-style:italic; }
+      .ttl { font-size:14px; font-weight:bold; fill:#111; }
+      .ttl2{ font-size:12.5px; font-weight:bold; fill:#111; }
+      .sub { font-size:10.5px; fill:#555; }
+      .mono{ font-size:10.5px; fill:#222; font-family:DejaVu Sans Mono, Consolas, monospace; }
+      .A   { fill:#fde7cf; stroke:#c46f12; stroke-width:2.2; }
+      .B   { fill:#dcf2df; stroke:#2e8b47; stroke-width:2.2; }
+      .C   { fill:#dbe9fb; stroke:#2f6db5; stroke-width:2.2; }
+      .D   { fill:#efe3f8; stroke:#7a3fb0; stroke-width:2.2; }
+      .G   { fill:#eeeeee; stroke:#888; stroke-width:1.8; }
+      .new { stroke-dasharray:6 4; }
+      .band{ fill:#f6f8fb; stroke:none; }
+      .bt  { font-size:13px; font-weight:bold; fill:#fff; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="893" fill="#ffffff"/>
+  <text x="56" y="28" style="font-size:18px;font-weight:bold;fill:#111">Package B · core / top split, dual-core, write buffer</text>
+  <text x="56" y="46" class="sub">B&#x27;s work is tested by D · B writes the tests for C (arbiter, prefetcher, RAS, gshare) · B owns top.sv and core.sv and reviews every PR that changes them</text>
+  <circle cx="32" cy="30" r="15" fill="#2e8b47"/>
+  <text x="32" y="35" class="bt">B</text>
+  <text x="904" y="70" class="lblb">Where it sits</text>
+  <rect x="904" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="924" y="136" class="sub" text-anchor="middle">IF</text>
+  <rect x="948" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="968" y="136" class="sub" text-anchor="middle">ID</text>
+  <rect x="952" y="84" width="32" height="9" rx="2" fill="#2e8b47"/>
+  <rect x="992" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1012" y="136" class="sub" text-anchor="middle">EX</text>
+  <rect x="1036" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1056" y="136" class="sub" text-anchor="middle">MEM</text>
+  <rect x="1040" y="84" width="32" height="9" rx="2" fill="#2e8b47"/>
+  <rect x="1040" y="96" width="32" height="9" rx="2" fill="#2e8b47"/>
+  <rect x="1080" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1100" y="136" class="sub" text-anchor="middle">WB</text>
+  <rect x="1124" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1144" y="136" class="sub" text-anchor="middle">ARB</text>
+  <rect x="1168" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1188" y="136" class="sub" text-anchor="middle">L2</text>
+  <rect x="1212" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1232" y="136" class="sub" text-anchor="middle">MM</text>
+  <line x1="1122" y1="76" x2="1122" y2="140" stroke="#9aa4b2" stroke-width="1"/>
+  <text x="1188" y="150" class="sub" text-anchor="middle">memory path (in top)</text>
+  <text x="1012" y="150" class="sub" text-anchor="middle">inside each core</text>
+  <rect x="900" y="168" width="362" height="689" rx="8" fill="#fafbfc" stroke="#2e8b47" stroke-width="1.6"/>
+  <rect x="908" y="178" width="346" height="22" rx="3" fill="#e2f3e5"/>
+  <text x="916" y="193" class="ttl2">You build</text>
+  <text x="918" y="208" class="lblb">1.</text>
+  <text x="934" y="208" class="lbl">core / top split: merged by Thu 3 midday, before</text>
+  <text x="934" y="223" class="lbl">anyone else wires into top</text>
+  <text x="918" y="238" class="lblb">2.</text>
+  <text x="934" y="238" class="lbl">Dual-core (Thu → Sun): second core, HART_ID,</text>
+  <text x="934" y="253" class="lbl">uncached window, amoadd memory side with Lock,</text>
+  <text x="934" y="268" class="lbl">two-core pdf program</text>
+  <text x="918" y="283" class="lblb">3.</text>
+  <text x="934" y="283" class="lbl">Write buffer between the L1 and the arbiter (Sun</text>
+  <text x="934" y="298" class="lbl">→ Mon)</text>
+  <rect x="908" y="319" width="346" height="22" rx="3" fill="#e2f3e5"/>
+  <text x="916" y="334" class="ttl2">Done when</text>
+  <text x="920" y="349" class="lbl">•</text>
+  <text x="934" y="349" class="lbl">split: every doit.sh test and the benchmark give</text>
+  <text x="934" y="364" class="lbl">the same numbers as before</text>
+  <text x="920" y="379" class="lbl">•</text>
+  <text x="934" y="379" class="lbl">N_CORES = 2: pdf gives the same a0 in fewer</text>
+  <text x="934" y="394" class="lbl">cycles</text>
+  <text x="920" y="409" class="lbl">•</text>
+  <text x="934" y="409" class="lbl">amoadd shared-counter test ends with the right</text>
+  <text x="934" y="424" class="lbl">total</text>
+  <text x="920" y="439" class="lbl">•</text>
+  <text x="934" y="439" class="lbl">write buffer: a load right after a store to the</text>
+  <text x="934" y="454" class="lbl">same address reads the new value; a full buffer</text>
+  <text x="934" y="469" class="lbl">stalls; gaussian cycles drop</text>
+  <rect x="908" y="490" width="346" height="22" rx="3" fill="#e2f3e5"/>
+  <text x="916" y="505" class="ttl2">You write the tests for C</text>
+  <text x="920" y="520" class="lbl">•</text>
+  <text x="934" y="520" class="lbl">arbiter: both cores ask at once, none lost or</text>
+  <text x="934" y="535" class="lbl">starved, M1–M3 hold, Lock keeps the grant</text>
+  <text x="920" y="550" class="lbl">•</text>
+  <text x="934" y="550" class="lbl">prefetcher: demand miss while a prefetch is in</text>
+  <text x="934" y="565" class="lbl">flight; same a0; fewer misses on sequential</text>
+  <text x="934" y="580" class="lbl">reads</text>
+  <text x="920" y="595" class="lbl">•</text>
+  <text x="934" y="595" class="lbl">RAS: nested calls, more than 4 deep</text>
+  <text x="920" y="610" class="lbl">•</text>
+  <text x="934" y="610" class="lbl">gshare: trace tests in the style of</text>
+  <text x="934" y="625" class="lbl">branch_predictor_tb</text>
+  <rect x="908" y="646" width="346" height="22" rx="3" fill="#e2f3e5"/>
+  <text x="916" y="661" class="ttl2">Talks to</text>
+  <text x="920" y="676" class="lbl">•</text>
+  <text x="934" y="676" class="lbl">C: arbiter ports and the Lock signal (agree Thu</text>
+  <text x="934" y="691" class="lbl">3)</text>
+  <text x="920" y="706" class="lbl">•</text>
+  <text x="934" y="706" class="lbl">A: amoadd control signals, the shared RMW</text>
+  <text x="934" y="721" class="lbl">sequencer</text>
+  <text x="920" y="736" class="lbl">•</text>
+  <text x="934" y="736" class="lbl">D: tests B&#x27;s work; L2 sits under the arbiter</text>
+  <rect x="908" y="757" width="346" height="22" rx="3" fill="#e2f3e5"/>
+  <text x="916" y="772" class="ttl2">If it slips</text>
+  <text x="920" y="787" class="lbl">•</text>
+  <text x="934" y="787" class="lbl">Sat 5 night: go / no-go for dual-core. No → it</text>
+  <text x="934" y="802" class="lbl">stays on its own branch and is written up as</text>
+  <text x="934" y="817" class="lbl">partial work; B moves on to the write buffer and</text>
+  <text x="934" y="832" class="lbl">helping integration.</text>
+  <text x="20" y="82" class="ttl2">1 · core / top split (Wed → Thu 3 midday, first)</text>
+  <text x="20" y="104" class="lblb">Today</text>
+  <rect x="20" y="112" width="380" height="92" rx="8" fill="none" stroke="#888" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="30" y="128" class="lblb">top.sv</text>
+  <rect x="34" y="140" width="150" height="50" rx="4" class="G"/>
+  <text x="109.0" y="162.5" class="ttl2" text-anchor="middle">pipeline</text>
+  <text x="109.0" y="177.5" class="sub" text-anchor="middle">+ predictor</text>
+  <rect x="196" y="140" width="90" height="50" rx="4" class="G"/>
+  <text x="241.0" y="169.0" class="ttl2" text-anchor="middle">data_cache</text>
+  <rect x="298" y="140" width="90" height="50" rx="4" class="G"/>
+  <text x="343.0" y="169.0" class="ttl2" text-anchor="middle">main_mem</text>
+  <text x="430" y="104" class="lblb">After</text>
+  <rect x="430" y="112" width="450" height="100" rx="8" fill="none" stroke="#2e8b47" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440" y="128" class="lblb">top.sv  (ports unchanged)</text>
+  <rect x="442" y="136" width="210" height="68" rx="8" fill="none" stroke="#2e8b47" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="452" y="152" class="lblb">core.sv × N_CORES</text>
+  <text x="452" y="167" class="sub">pipeline, predictor, I-cache,</text>
+  <text x="452" y="180" class="sub">L1 data cache, prefetcher,</text>
+  <text x="452" y="193" class="sub">write buffer → one M1–M3 port</text>
+  <rect x="664" y="146" width="64" height="50" rx="4" class="C new"/>
+  <text x="696.0" y="175.0" class="ttl2" text-anchor="middle">arb</text>
+  <rect x="736" y="146" width="50" height="50" rx="4" class="D new"/>
+  <text x="761.0" y="175.0" class="ttl2" text-anchor="middle">L2</text>
+  <rect x="794" y="146" width="78" height="50" rx="4" class="G"/>
+  <text x="833.0" y="175.0" class="lblb" text-anchor="middle">main_mem</text>
+  <text x="20" y="230" class="lbl">Pure move: no behaviour change, so the regression and the benchmark must give identical numbers. With N_CORES = 1 and no arbiter or L2,</text>
+  <text x="20" y="244" class="lbl">core.sv connects straight to main_mem. Merge it first: from Thu 3 everyone wires their feature into core.sv.</text>
+  <text x="20" y="276" class="ttl2">2 · Dual-core (Thu → Sun)</text>
+  <rect x="20" y="288" width="170" height="20" fill="#dcf2df" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="105.0" y="302.0" class="lblb" text-anchor="middle">piece</text>
+  <rect x="190" y="288" width="470" height="20" fill="#dcf2df" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="425.0" y="302.0" class="lblb" text-anchor="middle">default (accepted 2 Dec)</text>
+  <rect x="20" y="308" width="170" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="105.0" y="322.0" class="lbl" text-anchor="middle">which core am I?</text>
+  <rect x="190" y="308" width="470" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="425.0" y="322.0" class="lbl" text-anchor="middle">parameter HART_ID; regfile resets x4 (tp) to it</text>
+  <rect x="20" y="328" width="170" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="105.0" y="342.0" class="lbl" text-anchor="middle">sharing without coherence</text>
+  <rect x="190" y="328" width="470" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="425.0" y="342.0" class="lbl" text-anchor="middle">write-through L1s keep main_mem current; 0x000–0x0FF skips the L1</text>
+  <rect x="20" y="348" width="170" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="105.0" y="362.0" class="lbl" text-anchor="middle">atomic</text>
+  <rect x="190" y="348" width="470" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="425.0" y="362.0" class="lbl" text-anchor="middle">amoadd.w only, on the uncached window</text>
+  <rect x="20" y="368" width="170" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="105.0" y="382.0" class="lbl" text-anchor="middle">staying atomic</text>
+  <rect x="190" y="368" width="470" height="20" fill="#ffffff" stroke="#2e8b47" stroke-width="1.2"/>
+  <text x="425.0" y="382.0" class="lbl" text-anchor="middle">Lock: the arbiter keeps this core&#x27;s grant from read to write</text>
+  <text x="20" y="406" class="lblb">amoadd in MEM (uses A&#x27;s RMW sequencer)</text>
+  <rect x="20" y="416" width="160" height="46" rx="4" class="B"/>
+  <text x="100.0" y="436.5" class="ttl2" text-anchor="middle">LOCK</text>
+  <text x="100.0" y="451.5" class="sub" text-anchor="middle">Lock = 1</text>
+  <rect x="240" y="416" width="160" height="46" rx="4" class="B"/>
+  <text x="320.0" y="436.5" class="ttl2" text-anchor="middle">READ</text>
+  <text x="320.0" y="451.5" class="sub" text-anchor="middle">ReadReq … ReadDone</text>
+  <rect x="460" y="416" width="160" height="46" rx="4" class="B"/>
+  <text x="540.0" y="436.5" class="ttl2" text-anchor="middle">WRITE</text>
+  <text x="540.0" y="451.5" class="sub" text-anchor="middle">old + rs2, WriteReq … Done</text>
+  <rect x="680" y="416" width="160" height="46" rx="4" class="B"/>
+  <text x="760.0" y="436.5" class="ttl2" text-anchor="middle">UNLOCK</text>
+  <text x="760.0" y="451.5" class="sub" text-anchor="middle">Lock = 0, rd = old</text>
+  <path d="M180,439.0 L240,439.0" class="w" marker-end="url(#arr)"/>
+  <text x="210.0" y="433.0" class="sub" text-anchor="middle">granted</text>
+  <path d="M400,439.0 L460,439.0" class="w" marker-end="url(#arr)"/>
+  <text x="430.0" y="433.0" class="sub" text-anchor="middle">add</text>
+  <path d="M620,439.0 L680,439.0" class="w" marker-end="url(#arr)"/>
+  <text x="650.0" y="433.0" class="sub" text-anchor="middle">WriteDone</text>
+  <text x="20" y="494" class="lblb">Demo program (two-core pdf)</text>
+  <text x="20" y="512" class="lbl">1. Both cores run the same program.hex and read tp. Core 0 counts the first half of the data, core 1 the second, each into its own bins.</text>
+  <text x="20" y="527" class="lbl">2. Core 1 finishes, then amoadds 1 to a done flag in the uncached window.</text>
+  <text x="20" y="542" class="lbl">3. Core 0 waits on the flag, then adds core 1&#x27;s bins to its own (write-through means main_mem already has them) and shows the PDF on a0.</text>
+  <text x="20" y="557" class="lbl">Show it: same plot, about half the build cycles. The F1 program stays on core 0.</text>
+  <text x="20" y="590" class="ttl2">3 · Write buffer (Sun → Mon), WBUF_DEPTH = 4</text>
+  <text x="20" y="608" class="lbl">Today every store stalls about 6 cycles for main_mem (about 94k cycles of gaussian, phase2 README).</text>
+  <text x="20" y="623" class="lbl">Store → buffer, pipeline carries on. The buffer drains one WriteReq at a time (M1, M3).</text>
+  <text x="20" y="638" class="lbl">A load miss waits until the buffer is empty, so loads never overtake older stores.</text>
+  <text x="20" y="653" class="lbl">amoadd also waits for an empty buffer, so core 1&#x27;s done flag can never overtake its bins.</text>
+  <text x="20" y="668" class="lbl">Buffer full → MemBusyM, as today. Off (WBUF_EN = 0) = today&#x27;s behaviour.</text>
+  <text x="20" y="879" class="sub">Diagram wrong or out of date? Open a &quot;Diagram error / change request&quot; issue.</text>
+</svg>
