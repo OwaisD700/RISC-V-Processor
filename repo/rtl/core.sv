@@ -432,18 +432,15 @@ assign PCTargetE = PCE + ImmExtE;
 
 // Memory Stage Instantiation
 
-// Until the shared RMW sequencer handles AmoM, never issue an unlocked store
-// or forward/write back an ordinary cache response for an atomic instruction.
-logic normalRegWriteM;
-assign normalRegWriteM = RegWriteM && !AmoM;
-
 logic [31:0] CacheReadDataM, RmwWriteDataM, RmwResultM, RmwAddrM;
 logic [2:0] RmwFunct3M;
 logic RmwReadM, RmwWriteM;
 
-// B connects AmoM and WbufEmpty when the uncached shared-memory path is ready.
+// the RMW sequencer owns the cache for binc and ammoadd.w
+logic RmwActiveM;
+assign RmwActiveM = BincM || AmoM;
 rmw_unit rmw(
-    .clk(clk), .rst(rst), .BincM(BincM), .AmoM(1'b0), .WbufEmpty(1'b1),
+    .clk(clk), .rst(rst), .BincM(BincM), .AmoM(AmoM), .WbufEmpty(1'b1),
     .ExecResultM(ExecResultM), .RmwAddrM(RmwAddrM),
     .WriteDataM(WriteDataM), .CacheBusyM(CacheBusyM), .CacheReadDataM(CacheReadDataM),
     .RmwReadM(RmwReadM), .RmwWriteM(RmwWriteM), .RmwFunct3M(RmwFunct3M),
@@ -452,16 +449,16 @@ rmw_unit rmw(
 );
 
 assign MemBusyM = CacheBusyM || RmwBusyM;
-assign ReadDataM = BincM ? RmwResultM : CacheReadDataM;
+assign ReadDataM = RmwActiveM ? RmwResultM : CacheReadDataM;
 
 data_cache #(.UNCACHED_WINDOW(UNCACHED_EN)) cache_unit(
     .clk(clk),
     .rst(rst),
-    .MemRead(BincM ? RmwReadM : (MemReadM && !AmoM)),
-    .MemWrite(BincM ? RmwWriteM : (MemWriteM && !AmoM)),
-    .A(BincM ? RmwAddrM : ExecResultM),
-    .WD(BincM ? RmwWriteDataM : WriteDataM),
-    .funct3(BincM ? RmwFunct3M : funct3M),
+    .MemRead(RmwActiveM ? RmwReadM : MemReadM),
+    .MemWrite(RmwActiveM ? RmwWriteM : MemWriteM),
+    .A(RmwActiveM ? RmwAddrM : ExecResultM),
+    .WD(RmwActiveM ? RmwWriteDataM : WriteDataM),
+    .funct3(RmwActiveM ? RmwFunct3M : funct3M),
     .RD(CacheReadDataM),
     .MemBusy(CacheBusyM),
     .ReadReq(ReadReq),
@@ -480,7 +477,7 @@ mem_wb mw_pipeline_reg(
     .rst(rst),
     .en(1'b1),
     .clr(FlushW),
-    .RegWriteM(normalRegWriteM),
+    .RegWriteM(RegWriteM),
     .MemReadM(MemReadM),
     .ExecResultM(ExecResultM),
     .ReadDataM(ReadDataM),
@@ -513,7 +510,7 @@ hazard_unit hazard(
     .RdE(RdE),
     .MemReadE(MemReadE),
     .RdM(RdM),
-    .RegWriteM(normalRegWriteM),
+    .RegWriteM(RegWriteM),
     .RdW(RdW),
     .RegWriteW(RegWriteW),
     .MispredictE(MispredictE),
