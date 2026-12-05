@@ -15,7 +15,7 @@ module control_path_check;
   logic [3:0] ALUControl, oldALUControl;
 
   assign funct7 = {1'b0, funct7b5, 5'b0};
-  logic MulDivD;
+  logic MulDivD, BincD;
   control_unit decoder (.*);
   phase1_control old_decoder (
     .BranchTaken(1'b1), .RegWrite(oldRegWrite), .ALUSrc(oldALUSrc),
@@ -31,7 +31,7 @@ module control_path_check;
   logic ICacheBusyF, DivBusyE, FlushM;
   assign ICacheBusyF = 1'b0;
   assign DivBusyE = 1'b0;
-  hazard_unit hazard (.MispredictE(injectedMispredict), .*);
+  hazard_unit hazard (.MispredictE(injectedMispredict), .RmwBusyM(1'b0), .*);
 
   logic BranchE, JumpE, JalrE, BranchTakenE, PredTakenE;
   logic [31:0] ALUResultE, PCTargetE, PCPlus4E, PredTargetE;

@@ -5,7 +5,7 @@ module core #(
     parameter HART_ID = 0,
     /* verilator lint_on UNUSED */
     parameter ICACHE_EN = 0, // 1: instruction cache in front of a slow instruction memory
-    parameter bit M_EN = 0
+    parameter bit M_EN = 0, BINC_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -29,13 +29,9 @@ module core #(
     // Lock: raised by the core for the whole of an amoadd.w (atomic add).
     // From just before the read until its write is accepted, the arbiter
     // must not grant memory to the other core, so no other core can slip a
-    // write in between the read and the write. Tied to 0 until the RMW
-    // sequencer exists; unused with a single core.
+    // write in between the read and the write. Unused with a single core.
     output logic Lock
 );
-
-// Lock stays low until amoadd.w is implemented
-assign Lock = 1'b0;
 
 // Fetch Stage Wires
 logic [31:0] PCF, PCPlus4F, InstrF;
@@ -57,7 +53,7 @@ logic StallM, FlushM, FlushW;
 logic MulDivD, MulDivE, DivBusyE;
 logic MulDivM /* verilator public_flat_rd */;
 logic [31:0] MulDivResultE, ALUOutE;
-logic MemBusyM;
+logic MemBusyM, CacheBusyM, RmwBusyM;
 
 
 
@@ -80,7 +76,7 @@ assign funct3D = InstrD[14:12];
 logic [31:0] RD1D, RD2D, ImmExtD;
 
 // control unit outputs
-logic RegWriteD, MemWriteD, MemReadD, AmoD;
+logic RegWriteD, MemWriteD, MemReadD, AmoD, BincD;
 logic [1:0] ResultSrcD;
 logic [3:0] ALUControlD;
 logic ALUSrcD, ALUSrcAD;
@@ -90,7 +86,7 @@ logic BranchD, JumpD, JalrD;
 // Execute Stage
 
 // outputs of id_ex: control
-logic RegWriteE, MemWriteE, MemReadE, AmoE;
+logic RegWriteE, MemWriteE, MemReadE, AmoE, BincE;
 logic [1:0] ResultSrcE;
 logic [3:0] ALUControlE;
 logic ALUSrcE, ALUSrcAE;
@@ -114,7 +110,7 @@ logic [31:0] PCTargetE;
 logic BranchTakenE;
 
 // Memory Stage
-logic RegWriteM, MemWriteM, MemReadM, AmoM;
+logic RegWriteM, MemWriteM, MemReadM, AmoM, BincM;
 logic [31:0] ExecResultM, WriteDataM, ReadDataM;
 logic [4:0] RdM;
 logic [2:0] funct3M;
@@ -209,7 +205,7 @@ if_id fd_pipeline_reg(
 );
 
 // Decode Stage Instantiation
-control_unit #(.M_EN(M_EN)) control(
+control_unit #(.M_EN(M_EN), .BINC_EN(BINC_EN)) control(
     .MulDivD(MulDivD),
     .RegWrite(RegWriteD),
     .ALUControl(ALUControlD),
@@ -223,6 +219,7 @@ control_unit #(.M_EN(M_EN)) control(
     .funct7b5(InstrD[30]),
     .funct7(InstrD[31:25]),
     .AmoD(AmoD),
+    .BincD(BincD),
     .MemRead(MemReadD),
     .Branch(BranchD),
     .Jump(JumpD),
@@ -270,6 +267,7 @@ id_ex de_pipeline_reg(
     .MemWriteD(MemWriteD),
     .MemReadD(MemReadD),
     .AmoD(AmoD),
+    .BincD(BincD),
     .ALUControlD(ALUControlD),
     .ALUSrcD(ALUSrcD),
     .ALUSrcAD(ALUSrcAD),
@@ -292,6 +290,7 @@ id_ex de_pipeline_reg(
     .MemWriteE(MemWriteE),
     .MemReadE(MemReadE),
     .AmoE(AmoE),
+    .BincE(BincE),
     .ALUControlE(ALUControlE),
     .ALUSrcE(ALUSrcE),
     .ALUSrcAE(ALUSrcAE),
@@ -414,6 +413,7 @@ ex_mem em_pipeline_reg(
     .MemWriteE(MemWriteE),
     .MemReadE(MemReadE),
     .AmoE(AmoE),
+    .BincE(BincE),
     .ExecResultE(ExecResultE),
     .WriteDataE(WriteDataE),
     .RdE(RdE),
@@ -422,6 +422,7 @@ ex_mem em_pipeline_reg(
     .MemWriteM(MemWriteM),
     .MemReadM(MemReadM),
     .AmoM(AmoM),
+    .BincM(BincM),
     .ExecResultM(ExecResultM),
     .WriteDataM(WriteDataM),
     .RdM(RdM),
@@ -437,16 +438,33 @@ assign PCTargetE = PCE + ImmExtE;
 logic normalRegWriteM;
 assign normalRegWriteM = RegWriteM && !AmoM;
 
+logic [31:0] CacheReadDataM, RmwWriteDataM, RmwResultM, RmwAddrM;
+logic [2:0] RmwFunct3M;
+logic RmwReadM, RmwWriteM;
+
+// B connects AmoM and WbufEmpty when the uncached shared-memory path is ready.
+rmw_unit rmw(
+    .clk(clk), .rst(rst), .BincM(BincM), .AmoM(1'b0), .WbufEmpty(1'b1),
+    .ExecResultM(ExecResultM), .RmwAddrM(RmwAddrM),
+    .WriteDataM(WriteDataM), .CacheBusyM(CacheBusyM), .CacheReadDataM(CacheReadDataM),
+    .RmwReadM(RmwReadM), .RmwWriteM(RmwWriteM), .RmwFunct3M(RmwFunct3M),
+    .RmwWriteDataM(RmwWriteDataM), .RmwResultM(RmwResultM),
+    .RmwBusyM(RmwBusyM), .Lock(Lock)
+);
+
+assign MemBusyM = CacheBusyM || RmwBusyM;
+assign ReadDataM = BincM ? RmwResultM : CacheReadDataM;
+
 data_cache cache_unit(
     .clk(clk),
     .rst(rst),
-    .MemRead(MemReadM && !AmoM),
-    .MemWrite(MemWriteM && !AmoM),
-    .A(ExecResultM),
-    .WD(WriteDataM),
-    .funct3(funct3M),
-    .RD(ReadDataM),
-    .MemBusy(MemBusyM),
+    .MemRead(BincM ? RmwReadM : (MemReadM && !AmoM)),
+    .MemWrite(BincM ? RmwWriteM : (MemWriteM && !AmoM)),
+    .A(BincM ? RmwAddrM : ExecResultM),
+    .WD(BincM ? RmwWriteDataM : WriteDataM),
+    .funct3(BincM ? RmwFunct3M : funct3M),
+    .RD(CacheReadDataM),
+    .MemBusy(CacheBusyM),
     .ReadReq(ReadReq),
     .ReadAddr(ReadAddr),
     .ReadDone(ReadDone),
@@ -500,7 +518,8 @@ hazard_unit hazard(
     .RdW(RdW),
     .RegWriteW(RegWriteW),
     .MispredictE(MispredictE),
-    .MemBusyM(MemBusyM),
+    .MemBusyM(CacheBusyM),
+    .RmwBusyM(RmwBusyM),
     .ICacheBusyF(ICacheBusyF),
     .ForwardAE(ForwardAE),
     .ForwardBE(ForwardBE),

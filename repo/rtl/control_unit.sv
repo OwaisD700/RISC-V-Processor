@@ -1,10 +1,9 @@
-module control_unit #(parameter bit M_EN = 0) (
+module control_unit #(parameter bit M_EN = 0, BINC_EN = 0) (
   input  logic [6:0] op,
   input  logic [2:0] funct3,
   input  logic       funct7b5,
   input  logic [6:0] funct7,
-  output logic       AmoD,
-  output logic       MulDivD,
+  output logic       AmoD, BincD, MulDivD,
   output logic       RegWrite,
   output logic       ALUSrc,
   output logic       ALUSrcA,
@@ -19,6 +18,7 @@ module control_unit #(parameter bit M_EN = 0) (
 );
   localparam logic [6:0] OP_REG    = 7'b0110011;
   localparam logic [6:0] OP_IMM    = 7'b0010011;
+  localparam logic [6:0] OP_BINC   = 7'h0b;
   localparam logic [6:0] OP_AMO    = 7'b0101111;
   localparam logic [6:0] OP_LOAD   = 7'b0000011;
   localparam logic [6:0] OP_STORE  = 7'b0100011;
@@ -54,6 +54,7 @@ module control_unit #(parameter bit M_EN = 0) (
   always_comb begin
     AmoD = 1'b0;
     MulDivD = 1'b0;
+    BincD = 1'b0;
     RegWrite = 1'b0;
     ALUSrc = 1'b0;
     ALUSrcA = 1'b0;
@@ -93,6 +94,16 @@ module control_unit #(parameter bit M_EN = 0) (
           ALUSrc = 1'b1;
           RegWrite = 1'b1;
           MemRead = 1'b1;
+          ResultSrc = RESULT_MEM;
+        end
+      end
+      OP_BINC: begin
+        // Custom-0 R type: address = rs1 + rs2, return the incremented byte.
+        if (BINC_EN != 0 && funct3 == 3'b000 && funct7 == 7'b0) begin
+          BincD = 1'b1;
+          RegWrite = 1'b1;
+          MemRead = 1'b1;
+          MemWrite = 1'b1;
           ResultSrc = RESULT_MEM;
         end
       end

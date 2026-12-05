@@ -27,6 +27,7 @@ protected:
         top->DivBusyE = 0;
         top->ICacheBusyF = 0;
         top->MemBusyM = 0;
+        top->RmwBusyM = 0;
     }
 };
 
@@ -164,4 +165,16 @@ TEST_F(HazardUnitTestbench, DivisionHoldsExecuteAndDrainsOlderStages)
     top->eval();
     EXPECT_TRUE(top->StallM && top->FlushW);
     EXPECT_FALSE(top->FlushM);
+}
+
+TEST_F(HazardUnitTestbench, RmwWaitHoldsAllStagesOverRedirect)
+{
+    top->RmwBusyM = 1;
+    top->DivBusyE = 1;
+    top->MispredictE = 1;
+    top->eval();
+    EXPECT_TRUE(top->StallF && top->StallD && top->StallE && top->StallM);
+    EXPECT_TRUE(top->FlushW);
+    EXPECT_FALSE(top->FlushM);
+    EXPECT_FALSE(top->FlushD || top->FlushE);
 }

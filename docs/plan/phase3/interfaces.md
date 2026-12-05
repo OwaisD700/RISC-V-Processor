@@ -88,7 +88,7 @@ Multiplication completes in EX. Division latches both operands on acceptance and
 
 ## 6. RMW sequencer and the uncached window (A + B)
 
-Sits in MEM between the pipeline and the L1. A builds it for `binc`, and B adds `amoadd.w`.
+The MEM-stage sequencer sits between the pipeline and L1. With `BINC_EN=1`, it accepts an unsigned-byte read, increments the byte modulo 256 and issues one byte store to the same address. Writeback uses the new byte, zero-extended to 32 bits. Each transaction waits for the cache to accept it. `BINC_EN=0` leaves the encoding inert. B owns the uncached memory path and atomic integration.
 
 | Port | Dir | Width | Notes |
 |---|---|---|---|
@@ -113,7 +113,7 @@ The atomic decoder carries `AmoD` through `AmoE` to `AmoM`. In MEM, `ExecResultM
 | `DivBusyE` | new | mul / div unit (A) | F D E | `FlushM` (a bubble into MEM) |
 | `RmwBusyM` | new | RMW sequencer (A + B) | F D E M | `FlushW`, like `MemBusyM` |
 
-An older memory wait holds EX/MEM and flushes WB. A divide holds IF through EX and clears EX/MEM with `FlushM` once MEM is free, so older instructions can drain. EX retains its forwarded operands across either stall. With both waits clear, a redirect has priority over a load-use interlock and an instruction-cache miss.
+The cache wait and the read-modify-write wait both hold EX/MEM, flush WB and defer divider issue. An active `binc` keeps its MEM-stage operands across both the read and write. A divide holds IF through EX and clears EX/MEM with `FlushM` once MEM is free, so older instructions can drain. EX retains its forwarded operands across either stall. With both waits clear, a redirect has priority over a load-use interlock and an instruction-cache miss.
 
 ## 8. Predictor (C, used by A and B)
 
