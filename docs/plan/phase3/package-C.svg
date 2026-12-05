@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 773" width="1280" height="773" font-family="Helvetica, Arial, sans-serif">
+  <title>Package C · Arbiter, prefetcher, return address stack, gshare</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/>
+    </marker>
+    <style>
+      .w   { stroke:#333; stroke-width:1.6; fill:none; }
+      .wt  { stroke:#333; stroke-width:1.1; fill:none; }
+      .bus { stroke:#666; stroke-width:3; fill:none; }
+      .fwd { stroke:#2e8b47; stroke-width:1.8; fill:none; stroke-dasharray:6 3; }
+      .hz  { stroke:#c46f12; stroke-width:1.6; fill:none; stroke-dasharray:3 3; }
+      .mem { stroke:#7a3fb0; stroke-width:1.8; fill:none; }
+      .lbl { font-size:11px; fill:#333; }
+      .lblb{ font-size:11px; fill:#333; font-weight:bold; }
+      .sig { font-size:10.5px; fill:#1f5fbf; font-style:italic; }
+      .ttl { font-size:14px; font-weight:bold; fill:#111; }
+      .ttl2{ font-size:12.5px; font-weight:bold; fill:#111; }
+      .sub { font-size:10.5px; fill:#555; }
+      .mono{ font-size:10.5px; fill:#222; font-family:DejaVu Sans Mono, Consolas, monospace; }
+      .A   { fill:#fde7cf; stroke:#c46f12; stroke-width:2.2; }
+      .B   { fill:#dcf2df; stroke:#2e8b47; stroke-width:2.2; }
+      .C   { fill:#dbe9fb; stroke:#2f6db5; stroke-width:2.2; }
+      .D   { fill:#efe3f8; stroke:#7a3fb0; stroke-width:2.2; }
+      .G   { fill:#eeeeee; stroke:#888; stroke-width:1.8; }
+      .new { stroke-dasharray:6 4; }
+      .band{ fill:#f6f8fb; stroke:none; }
+      .bt  { font-size:13px; font-weight:bold; fill:#fff; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="773" fill="#ffffff"/>
+  <text x="56" y="28" style="font-size:18px;font-weight:bold;fill:#111">Package C · Arbiter, prefetcher, return address stack, gshare</text>
+  <text x="56" y="46" class="sub">C&#x27;s work is tested by B · C writes the tests for A (M extension, binc, amoadd decode) · C owns branch_predictor, refill_controller, main_mem and the arbiter</text>
+  <circle cx="32" cy="30" r="15" fill="#2f6db5"/>
+  <text x="32" y="35" class="bt">C</text>
+  <text x="904" y="70" class="lblb">Where it sits</text>
+  <rect x="904" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="924" y="136" class="sub" text-anchor="middle">IF</text>
+  <rect x="908" y="84" width="32" height="9" rx="2" fill="#2f6db5"/>
+  <rect x="908" y="96" width="32" height="9" rx="2" fill="#2f6db5"/>
+  <rect x="948" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="968" y="136" class="sub" text-anchor="middle">ID</text>
+  <rect x="992" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1012" y="136" class="sub" text-anchor="middle">EX</text>
+  <rect x="1036" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1056" y="136" class="sub" text-anchor="middle">MEM</text>
+  <rect x="1040" y="84" width="32" height="9" rx="2" fill="#2f6db5"/>
+  <rect x="1080" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1100" y="136" class="sub" text-anchor="middle">WB</text>
+  <rect x="1124" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1144" y="136" class="sub" text-anchor="middle">ARB</text>
+  <rect x="1128" y="84" width="32" height="9" rx="2" fill="#2f6db5"/>
+  <rect x="1168" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1188" y="136" class="sub" text-anchor="middle">L2</text>
+  <rect x="1212" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1232" y="136" class="sub" text-anchor="middle">MM</text>
+  <line x1="1122" y1="76" x2="1122" y2="140" stroke="#9aa4b2" stroke-width="1"/>
+  <text x="1188" y="150" class="sub" text-anchor="middle">memory path (in top)</text>
+  <text x="1012" y="150" class="sub" text-anchor="middle">inside each core</text>
+  <rect x="900" y="168" width="362" height="569" rx="8" fill="#fafbfc" stroke="#2f6db5" stroke-width="1.6"/>
+  <rect x="908" y="178" width="346" height="22" rx="3" fill="#e3ecf8"/>
+  <text x="916" y="193" class="ttl2">You build</text>
+  <text x="918" y="208" class="lblb">1.</text>
+  <text x="934" y="208" class="lbl">arbiter.sv: two cores → one M1–M3 port, with</text>
+  <text x="934" y="223" class="lbl">Lock (Wed → Fri)</text>
+  <text x="918" y="238" class="lblb">2.</text>
+  <text x="934" y="238" class="lbl">Prefetcher in refill_controller.sv, wired in</text>
+  <text x="934" y="253" class="lbl">between the L1 and the next level (Fri → Sat)</text>
+  <text x="918" y="268" class="lblb">3.</text>
+  <text x="934" y="268" class="lbl">RAS inside branch_predictor (Sun)</text>
+  <text x="918" y="283" class="lblb">4.</text>
+  <text x="934" y="283" class="lbl">gshare inside branch_predictor (Sun → Mon)</text>
+  <rect x="908" y="304" width="346" height="22" rx="3" fill="#e3ecf8"/>
+  <text x="916" y="319" class="ttl2">Done when</text>
+  <text x="920" y="334" class="lbl">•</text>
+  <text x="934" y="334" class="lbl">arbiter: B&#x27;s tests pass and the two-core pdf</text>
+  <text x="934" y="349" class="lbl">runs through it</text>
+  <text x="920" y="364" class="lbl">•</text>
+  <text x="934" y="364" class="lbl">prefetcher: same a0, fewer misses on pdf in the</text>
+  <text x="934" y="379" class="lbl">benchmark; PREFETCH_EN = 0 gives today&#x27;s numbers</text>
+  <text x="920" y="394" class="lbl">•</text>
+  <text x="934" y="394" class="lbl">RAS: fewer mispredicts on F1 and 4_jal_ret</text>
+  <text x="920" y="409" class="lbl">•</text>
+  <text x="934" y="409" class="lbl">gshare: mispredict rate in the benchmark against</text>
+  <text x="934" y="424" class="lbl">the BTB alone</text>
+  <rect x="908" y="445" width="346" height="22" rx="3" fill="#e3ecf8"/>
+  <text x="916" y="460" class="ttl2">You write the tests for A</text>
+  <text x="920" y="475" class="lbl">•</text>
+  <text x="934" y="475" class="lbl">all 8 M instructions, with negative operands</text>
+  <text x="920" y="490" class="lbl">•</text>
+  <text x="934" y="490" class="lbl">÷0 and INT_MIN ÷ −1</text>
+  <text x="920" y="505" class="lbl">•</text>
+  <text x="934" y="505" class="lbl">a divide with forwarding and a load-use stall</text>
+  <text x="934" y="520" class="lbl">around it</text>
+  <text x="920" y="535" class="lbl">•</text>
+  <text x="934" y="535" class="lbl">binc: pdf still gives a0 = 15363</text>
+  <text x="920" y="550" class="lbl">•</text>
+  <text x="934" y="550" class="lbl">amoadd decode: the control signals B expects</text>
+  <rect x="908" y="571" width="346" height="22" rx="3" fill="#e3ecf8"/>
+  <text x="916" y="586" class="ttl2">Talks to</text>
+  <text x="920" y="601" class="lbl">•</text>
+  <text x="934" y="601" class="lbl">B: arbiter in top, the Lock signal (agree Thu 3)</text>
+  <text x="920" y="616" class="lbl">•</text>
+  <text x="934" y="616" class="lbl">D: L2 sits under the arbiter; dashboard signals</text>
+  <text x="934" y="631" class="lbl">PrefetchHit, RasHit</text>
+  <text x="920" y="646" class="lbl">•</text>
+  <text x="934" y="646" class="lbl">A: writes A&#x27;s tests</text>
+  <rect x="908" y="667" width="346" height="22" rx="3" fill="#e3ecf8"/>
+  <text x="916" y="682" class="ttl2">If it slips</text>
+  <text x="920" y="697" class="lbl">•</text>
+  <text x="934" y="697" class="lbl">gshare is the first cut (the BTB counters</text>
+  <text x="934" y="712" class="lbl">already work), then the RAS.</text>
+  <text x="20" y="82" class="ttl2">1 · Arbiter (Wed → Fri)</text>
+  <rect x="20" y="100" width="120" height="44" rx="4" class="G"/>
+  <text x="80.0" y="119.5" class="ttl2" text-anchor="middle">core 0 port</text>
+  <text x="80.0" y="134.5" class="sub" text-anchor="middle">M1–M3</text>
+  <rect x="20" y="160" width="120" height="44" rx="4" class="G"/>
+  <text x="80.0" y="179.5" class="ttl2" text-anchor="middle">core 1 port</text>
+  <text x="80.0" y="194.5" class="sub" text-anchor="middle">M1–M3</text>
+  <rect x="200" y="118" width="150" height="68" rx="4" class="C new"/>
+  <text x="275.0" y="143.0" class="ttl2" text-anchor="middle">arbiter.sv</text>
+  <text x="275.0" y="158.0" class="sub" text-anchor="middle">picks one request</text>
+  <text x="275.0" y="171.0" class="sub" text-anchor="middle">+ Lock in from each core</text>
+  <rect x="410" y="130" width="140" height="44" rx="4" class="G"/>
+  <text x="480.0" y="149.5" class="ttl2" text-anchor="middle">L2 / main_mem</text>
+  <text x="480.0" y="164.5" class="sub" text-anchor="middle">M1–M3</text>
+  <path d="M140,122 L200,140" class="bus" marker-end="url(#arrb)"/>
+  <path d="M140,182 L200,164" class="bus" marker-end="url(#arrb)"/>
+  <path d="M350,152 L410,152" class="bus" marker-end="url(#arrb)"/>
+  <text x="20" y="226" class="lblb">Arbiter states</text>
+  <rect x="20" y="248" width="150" height="46" rx="4" class="C"/>
+  <text x="95.0" y="268.5" class="ttl2" text-anchor="middle">SERVE 0</text>
+  <text x="95.0" y="283.5" class="sub" text-anchor="middle">core 0&#x27;s request</text>
+  <rect x="260" y="248" width="150" height="46" rx="4" class="C"/>
+  <text x="335.0" y="268.5" class="ttl2" text-anchor="middle">IDLE</text>
+  <text x="335.0" y="283.5" class="sub" text-anchor="middle">no grant</text>
+  <rect x="500" y="248" width="150" height="46" rx="4" class="C"/>
+  <text x="575.0" y="268.5" class="ttl2" text-anchor="middle">SERVE 1</text>
+  <text x="575.0" y="283.5" class="sub" text-anchor="middle">core 1&#x27;s request</text>
+  <path d="M260,262 L170,262" class="w" marker-end="url(#arr)"/>
+  <path d="M170,282 L260,282" class="w" marker-end="url(#arr)"/>
+  <path d="M410,262 L500,262" class="w" marker-end="url(#arr)"/>
+  <path d="M500,282 L410,282" class="w" marker-end="url(#arr)"/>
+  <text x="215" y="256" class="sub" text-anchor="middle">req0, its turn</text>
+  <text x="215" y="300" class="sub" text-anchor="middle">Done, Lock = 0</text>
+  <text x="455" y="256" class="sub" text-anchor="middle">req1, its turn</text>
+  <text x="455" y="300" class="sub" text-anchor="middle">Done, Lock = 0</text>
+  <text x="335" y="322" class="sub" text-anchor="middle">&quot;its turn&quot;: whoever was not served last wins a tie</text>
+  <text x="600" y="104" class="lbl">Round robin when both ask in the same cycle,</text>
+  <text x="600" y="119" class="lbl">so neither core starves.</text>
+  <text x="600" y="134" class="lbl">Forwards one request at a time (M3) and keeps</text>
+  <text x="600" y="149" class="lbl">the grant from request to Done (M1).</text>
+  <text x="600" y="164" class="lbl">Lock (amoadd) keeps the grant across the read</text>
+  <text x="600" y="179" class="lbl">and the write. With N_CORES = 1 it is just a wire.</text>
+  <text x="20" y="360" class="ttl2">2 · Prefetcher in refill_controller.sv (Fri → Sat)</text>
+  <text x="20" y="378" class="lbl">refill_controller.sv exists but is not instantiated: the cache talks straight to main_mem. Wire it in between them and keep the M1–M3 ports on both sides.</text>
+  <text x="20" y="393" class="lbl">It holds a one-line stream buffer (tag + 16 bytes), so it never writes into D&#x27;s cache arrays.</text>
+  <rect x="20" y="418" width="230" height="20" fill="#dbe9fb" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="135.0" y="432.0" class="lblb" text-anchor="middle">event</text>
+  <rect x="250" y="418" width="610" height="20" fill="#dbe9fb" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="555.0" y="432.0" class="lblb" text-anchor="middle">what the prefetcher does</text>
+  <rect x="20" y="438" width="230" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="135.0" y="452.0" class="lbl" text-anchor="middle">load miss on line N, buffer holds N</text>
+  <rect x="250" y="438" width="610" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="555.0" y="452.0" class="lbl" text-anchor="middle">give the line to the cache next cycle (no main_mem wait), then fetch N+1</text>
+  <rect x="20" y="458" width="230" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="135.0" y="472.0" class="lbl" text-anchor="middle">load miss on line N, buffer misses</text>
+  <rect x="250" y="458" width="610" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="555.0" y="472.0" class="lbl" text-anchor="middle">fetch N for the cache as today, then fetch N+1 into the buffer</text>
+  <rect x="20" y="478" width="230" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="135.0" y="492.0" class="lbl" text-anchor="middle">miss while a prefetch is in flight</text>
+  <rect x="250" y="478" width="610" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="555.0" y="492.0" class="lbl" text-anchor="middle">wait for its Done (M1: a request cannot be cancelled), then serve it</text>
+  <rect x="20" y="498" width="230" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="135.0" y="512.0" class="lbl" text-anchor="middle">store to the buffered line</text>
+  <rect x="250" y="498" width="610" height="20" fill="#ffffff" stroke="#2f6db5" stroke-width="1.2"/>
+  <text x="555.0" y="512.0" class="lbl" text-anchor="middle">drop the buffer, so it never holds stale bytes</text>
+  <text x="20" y="548" class="ttl2">3 · RAS (Sun)</text>
+  <text x="20" y="566" class="lbl">call = jal / jalr with rd = x1  →  push PC+4</text>
+  <text x="20" y="581" class="lbl">ret = jalr x0, 0(x1)  →  pop into PredTargetF</text>
+  <text x="20" y="596" class="lbl">4 entries; overflow overwrites the oldest.</text>
+  <text x="20" y="611" class="lbl">Needs InstrF into the predictor to spot them.</text>
+  <text x="20" y="626" class="lbl">Wrong-path pushes are not repaired: the existing</text>
+  <text x="20" y="641" class="lbl">redirect fixes the rare bad prediction.</text>
+  <text x="450" y="548" class="ttl2">4 · gshare (Sun → Mon)</text>
+  <text x="450" y="566" class="lbl">GHR: 4-bit global history, shifts in TakenE</text>
+  <text x="450" y="581" class="lbl">each time a branch trains (UpdateEn).</text>
+  <text x="450" y="596" class="lbl">Counter index = PC[5:2] XOR GHR.</text>
+  <text x="450" y="611" class="lbl">BTB tags and targets unchanged: gshare only</text>
+  <text x="450" y="626" class="lbl">changes which 2-bit counter is read.</text>
+  <text x="450" y="641" class="lbl">Show it: mispredict rate with GSHARE_EN 0 / 1.</text>
+  <text x="20" y="759" class="sub">Diagram wrong or out of date? Open a &quot;Diagram error / change request&quot; issue.</text>
+</svg>

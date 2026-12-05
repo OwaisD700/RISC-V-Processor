@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 680" width="1280" height="680" font-family="Helvetica, Arial, sans-serif">
+  <title>Phase 3: inside core.sv, what changes in the pipeline</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/>
+    </marker>
+    <style>
+      .w   { stroke:#333; stroke-width:1.6; fill:none; }
+      .wt  { stroke:#333; stroke-width:1.1; fill:none; }
+      .bus { stroke:#666; stroke-width:3; fill:none; }
+      .fwd { stroke:#2e8b47; stroke-width:1.8; fill:none; stroke-dasharray:6 3; }
+      .hz  { stroke:#c46f12; stroke-width:1.6; fill:none; stroke-dasharray:3 3; }
+      .mem { stroke:#7a3fb0; stroke-width:1.8; fill:none; }
+      .lbl { font-size:11px; fill:#333; }
+      .lblb{ font-size:11px; fill:#333; font-weight:bold; }
+      .sig { font-size:10.5px; fill:#1f5fbf; font-style:italic; }
+      .ttl { font-size:14px; font-weight:bold; fill:#111; }
+      .ttl2{ font-size:12.5px; font-weight:bold; fill:#111; }
+      .sub { font-size:10.5px; fill:#555; }
+      .mono{ font-size:10.5px; fill:#222; font-family:DejaVu Sans Mono, Consolas, monospace; }
+      .A   { fill:#fde7cf; stroke:#c46f12; stroke-width:2.2; }
+      .B   { fill:#dcf2df; stroke:#2e8b47; stroke-width:2.2; }
+      .C   { fill:#dbe9fb; stroke:#2f6db5; stroke-width:2.2; }
+      .D   { fill:#efe3f8; stroke:#7a3fb0; stroke-width:2.2; }
+      .G   { fill:#eeeeee; stroke:#888; stroke-width:1.8; }
+      .new { stroke-dasharray:6 4; }
+      .band{ fill:#f6f8fb; stroke:none; }
+      .bt  { font-size:13px; font-weight:bold; fill:#fff; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="680" fill="#ffffff"/>
+  <text x="20" y="28" style="font-size:18px;font-weight:bold;fill:#111">Phase 3: inside core.sv, what changes in the 5-stage pipeline</text>
+  <text x="20" y="46" class="sub">Grey = reused as is. Solid colour = changed. Dashed colour = new. Orange dashed = stall / busy signals into the hazard unit. Signal names in blue are proposals: agree them on Thu 3.</text>
+  <rect x="20" y="64" width="236" height="410" rx="6" class="band"/>
+  <text x="138.0" y="82" class="ttl2" text-anchor="middle">Fetch</text>
+  <rect x="276" y="64" width="236" height="410" rx="6" class="band"/>
+  <text x="394.0" y="82" class="ttl2" text-anchor="middle">Decode</text>
+  <rect x="532" y="64" width="236" height="410" rx="6" class="band"/>
+  <text x="650.0" y="82" class="ttl2" text-anchor="middle">Execute</text>
+  <rect x="788" y="64" width="236" height="410" rx="6" class="band"/>
+  <text x="906.0" y="82" class="ttl2" text-anchor="middle">Memory</text>
+  <rect x="1044" y="64" width="216" height="410" rx="6" class="band"/>
+  <text x="1152.0" y="82" class="ttl2" text-anchor="middle">Write back</text>
+  <rect x="260" y="92" width="12" height="370" rx="2" fill="#c9cfd8"/>
+  <text x="266" y="484" class="sub" text-anchor="middle">IF/ID</text>
+  <rect x="516" y="92" width="12" height="370" rx="2" fill="#c9cfd8"/>
+  <text x="522" y="484" class="sub" text-anchor="middle">ID/EX</text>
+  <rect x="772" y="92" width="12" height="370" rx="2" fill="#c9cfd8"/>
+  <text x="778" y="484" class="sub" text-anchor="middle">EX/MEM</text>
+  <rect x="1028" y="92" width="12" height="370" rx="2" fill="#c9cfd8"/>
+  <text x="1034" y="484" class="sub" text-anchor="middle">MEM/WB</text>
+  <rect x="32" y="100" width="212" height="46" rx="4" class="G"/>
+  <text x="138.0" y="120.5" class="ttl" text-anchor="middle">pc_top</text>
+  <text x="138.0" y="135.5" class="sub" text-anchor="middle">next PC: redirect, predicted, +4</text>
+  <rect x="32" y="162" width="100" height="58" rx="4" class="D"/>
+  <text x="82.0" y="188.5" class="ttl" text-anchor="middle">instr_mem</text>
+  <text x="82.0" y="203.5" class="sub" text-anchor="middle">+ LATENCY</text>
+  <rect x="144" y="162" width="100" height="58" rx="4" class="D new"/>
+  <text x="194.0" y="188.5" class="ttl" text-anchor="middle">I-cache</text>
+  <text x="194.0" y="203.5" class="sub" text-anchor="middle">read-only</text>
+  <path d="M132,180 L144,180" class="wt" marker-end="url(#arr)"/>
+  <path d="M144,202 L132,202" class="wt" marker-end="url(#arr)"/>
+  <text x="150" y="236" class="sig">ICacheBusyF</text>
+  <rect x="32" y="250" width="212" height="200" rx="4" class="G"/>
+  <text x="138" y="270" class="ttl" text-anchor="middle">branch_predictor.sv</text>
+  <text x="138" y="284" class="sub" text-anchor="middle">BTB + 2-bit counters (done)</text>
+  <rect x="44" y="296" width="188" height="60" rx="4" class="C new"/>
+  <text x="138.0" y="317.0" class="ttl2" text-anchor="middle">RAS (4 entries)</text>
+  <text x="138.0" y="332.0" class="sub" text-anchor="middle">push PC+4 on a call</text>
+  <text x="138.0" y="345.0" class="sub" text-anchor="middle">pop on ret → PredTargetF</text>
+  <rect x="44" y="366" width="188" height="74" rx="4" class="C new"/>
+  <text x="138.0" y="387.5" class="ttl2" text-anchor="middle">gshare</text>
+  <text x="138.0" y="402.5" class="sub" text-anchor="middle">GHR (4 bits) of recent outcomes</text>
+  <text x="138.0" y="415.5" class="sub" text-anchor="middle">index = PC[5:2] XOR GHR</text>
+  <text x="138.0" y="428.5" class="sub" text-anchor="middle">BTB still gives the target</text>
+  <text x="32" y="466" class="sig">+ InstrF into the predictor (spot call / ret)</text>
+  <rect x="288" y="100" width="212" height="92" rx="4" class="A"/>
+  <text x="394.0" y="130.5" class="ttl" text-anchor="middle">control_unit</text>
+  <text x="394.0" y="145.5" class="sub" text-anchor="middle">+ mul, mulh, mulhsu, mulhu</text>
+  <text x="394.0" y="158.5" class="sub" text-anchor="middle">+ div, divu, rem, remu</text>
+  <text x="394.0" y="171.5" class="sub" text-anchor="middle">+ binc (custom-0), amoadd.w</text>
+  <rect x="288" y="210" width="212" height="64" rx="4" class="B"/>
+  <text x="394.0" y="233.0" class="ttl" text-anchor="middle">regfile</text>
+  <text x="394.0" y="248.0" class="sub" text-anchor="middle">x4 (tp) = HART_ID at reset</text>
+  <text x="394.0" y="261.0" class="sub" text-anchor="middle">write-through as before</text>
+  <rect x="288" y="292" width="212" height="46" rx="4" class="G"/>
+  <text x="394.0" y="319.0" class="ttl" text-anchor="middle">sign_ext</text>
+  <rect x="544" y="100" width="212" height="46" rx="4" class="G"/>
+  <text x="650.0" y="120.5" class="ttl" text-anchor="middle">ALU</text>
+  <text x="650.0" y="135.5" class="sub" text-anchor="middle">unchanged</text>
+  <rect x="544" y="162" width="212" height="92" rx="4" class="A new"/>
+  <text x="650.0" y="192.5" class="ttl" text-anchor="middle">mul / div unit</text>
+  <text x="650.0" y="207.5" class="sub" text-anchor="middle">mul*: one cycle (33×33 product)</text>
+  <text x="650.0" y="220.5" class="sub" text-anchor="middle">div / rem: 32-cycle shift-subtract</text>
+  <text x="650.0" y="233.5" class="sub" text-anchor="middle">÷0 and INT_MIN ÷ −1 per the spec</text>
+  <text x="552" y="270" class="sig">DivBusyE</text>
+  <rect x="544" y="292" width="212" height="82" rx="4" class="G"/>
+  <text x="650.0" y="317.5" class="ttl" text-anchor="middle">branch_unit + redirect</text>
+  <text x="650.0" y="332.5" class="sub" text-anchor="middle">mispredict → RedirectPCE</text>
+  <text x="650.0" y="345.5" class="sub" text-anchor="middle">trains predictor: UpdateEn,</text>
+  <text x="650.0" y="358.5" class="sub" text-anchor="middle">+ UpdateBranch (BranchE) → GHR</text>
+  <rect x="800" y="100" width="212" height="58" rx="4" class="G"/>
+  <text x="906.0" y="126.5" class="ttl" text-anchor="middle">L1 data cache</text>
+  <text x="906.0" y="141.5" class="sub" text-anchor="middle">data_cache.sv, MemBusyM as today</text>
+  <rect x="800" y="172" width="212" height="92" rx="4" class="A new"/>
+  <text x="906.0" y="202.5" class="ttl" text-anchor="middle">RMW sequencer</text>
+  <text x="906.0" y="217.5" class="sub" text-anchor="middle">read → add → write, one request</text>
+  <text x="906.0" y="230.5" class="sub" text-anchor="middle">binc: byte, returns the new count</text>
+  <text x="906.0" y="243.5" class="sub" text-anchor="middle">amoadd.w: word, returns the old value</text>
+  <text x="808" y="280" class="sig">RmwBusyM</text>
+  <rect x="800" y="292" width="212" height="70" rx="4" class="B new"/>
+  <text x="906.0" y="318.0" class="ttl" text-anchor="middle">uncached window</text>
+  <text x="906.0" y="333.0" class="sub" text-anchor="middle">0x000–0x0FF skips the L1</text>
+  <text x="906.0" y="346.0" class="sub" text-anchor="middle">amoadd holds the arbiter (Lock)</text>
+  <text x="906" y="384" class="sub" text-anchor="middle">to prefetcher / write buffer /</text>
+  <text x="906" y="397" class="sub" text-anchor="middle">arbiter (system.svg)</text>
+  <path d="M906,362 L906,374" class="w" marker-end="url(#arr)"/>
+  <rect x="1056" y="100" width="192" height="58" rx="4" class="G"/>
+  <text x="1152.0" y="126.5" class="ttl" text-anchor="middle">result mux</text>
+  <text x="1152.0" y="141.5" class="sub" text-anchor="middle">ReadData / ExecResult</text>
+  <text x="1056" y="190" class="lbl">binc and amoadd write their</text>
+  <text x="1056" y="204" class="lbl">result to rd like a load,</text>
+  <text x="1056" y="218" class="lbl">so forwarding and load-use</text>
+  <text x="1056" y="232" class="lbl">rules stay the same.</text>
+  <text x="1056" y="246" class="lbl"></text>
+  <text x="1056" y="260" class="lbl">Owner of the RMW sequencer:</text>
+  <text x="1056" y="274" class="lbl">A builds it for binc,</text>
+  <text x="1056" y="288" class="lbl">B adds amoadd on top.</text>
+  <rect x="32" y="520" width="1216" height="70" rx="4" class="A"/>
+  <text x="44" y="542" class="ttl2">hazard_unit.sv  (A)</text>
+  <text x="44" y="560" class="lbl">Today: forwarding, load-use, mispredict flush, MemBusyM freezes F D E M.</text>
+  <text x="44" y="574" class="lbl">New busy inputs freeze the same stages: ICacheBusyF (D) freezes F only · DivBusyE (A) freezes F D E · RmwBusyM (A/B) freezes F D E M, like MemBusyM.</text>
+  <path d="M216,232 L252,232 L252,520" class="hz" marker-end="url(#arr)"/>
+  <path d="M604,266 L764,266 L764,520" class="hz" marker-end="url(#arr)"/>
+  <path d="M868,276 L1020,276 L1020,520" class="hz" marker-end="url(#arr)"/>
+  <text x="20" y="622" class="ttl2">Not changed</text>
+  <text x="20" y="640" class="lbl">Stage registers, forwarding muxes, the 42-test regression and the benchmark harness. Every new block sits behind a switch (system.svg), so with all switches off</text>
+  <text x="20" y="654" class="lbl">the core is exactly today&#x27;s main. Diagram wrong or out of date? Open a &quot;Diagram error / change request&quot; issue.</text>
+</svg>

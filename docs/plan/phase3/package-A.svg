@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 803" width="1280" height="803" font-family="Helvetica, Arial, sans-serif">
+  <title>Package A · Instruction set: amoadd decode, M extension, custom instruction</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/>
+    </marker>
+    <style>
+      .w   { stroke:#333; stroke-width:1.6; fill:none; }
+      .wt  { stroke:#333; stroke-width:1.1; fill:none; }
+      .bus { stroke:#666; stroke-width:3; fill:none; }
+      .fwd { stroke:#2e8b47; stroke-width:1.8; fill:none; stroke-dasharray:6 3; }
+      .hz  { stroke:#c46f12; stroke-width:1.6; fill:none; stroke-dasharray:3 3; }
+      .mem { stroke:#7a3fb0; stroke-width:1.8; fill:none; }
+      .lbl { font-size:11px; fill:#333; }
+      .lblb{ font-size:11px; fill:#333; font-weight:bold; }
+      .sig { font-size:10.5px; fill:#1f5fbf; font-style:italic; }
+      .ttl { font-size:14px; font-weight:bold; fill:#111; }
+      .ttl2{ font-size:12.5px; font-weight:bold; fill:#111; }
+      .sub { font-size:10.5px; fill:#555; }
+      .mono{ font-size:10.5px; fill:#222; font-family:DejaVu Sans Mono, Consolas, monospace; }
+      .A   { fill:#fde7cf; stroke:#c46f12; stroke-width:2.2; }
+      .B   { fill:#dcf2df; stroke:#2e8b47; stroke-width:2.2; }
+      .C   { fill:#dbe9fb; stroke:#2f6db5; stroke-width:2.2; }
+      .D   { fill:#efe3f8; stroke:#7a3fb0; stroke-width:2.2; }
+      .G   { fill:#eeeeee; stroke:#888; stroke-width:1.8; }
+      .new { stroke-dasharray:6 4; }
+      .band{ fill:#f6f8fb; stroke:none; }
+      .bt  { font-size:13px; font-weight:bold; fill:#fff; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="803" fill="#ffffff"/>
+  <text x="56" y="28" style="font-size:18px;font-weight:bold;fill:#111">Package A · Instruction set: amoadd decode, M extension, custom instruction</text>
+  <text x="56" y="46" class="sub">A&#x27;s work is tested by C · A writes the tests for D (instruction cache, L2, dashboard numbers) · A owns control_unit and hazard_unit</text>
+  <circle cx="32" cy="30" r="15" fill="#c46f12"/>
+  <text x="32" y="35" class="bt">A</text>
+  <text x="904" y="70" class="lblb">Where it sits</text>
+  <rect x="904" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="924" y="136" class="sub" text-anchor="middle">IF</text>
+  <rect x="948" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="968" y="136" class="sub" text-anchor="middle">ID</text>
+  <rect x="952" y="84" width="32" height="9" rx="2" fill="#c46f12"/>
+  <rect x="992" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1012" y="136" class="sub" text-anchor="middle">EX</text>
+  <rect x="996" y="84" width="32" height="9" rx="2" fill="#c46f12"/>
+  <rect x="1036" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1056" y="136" class="sub" text-anchor="middle">MEM</text>
+  <rect x="1040" y="84" width="32" height="9" rx="2" fill="#c46f12"/>
+  <rect x="1080" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1100" y="136" class="sub" text-anchor="middle">WB</text>
+  <rect x="1124" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1144" y="136" class="sub" text-anchor="middle">ARB</text>
+  <rect x="1168" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1188" y="136" class="sub" text-anchor="middle">L2</text>
+  <rect x="1212" y="80" width="40" height="42" rx="3" fill="#f1f3f6" stroke="#cfd5de"/>
+  <text x="1232" y="136" class="sub" text-anchor="middle">MM</text>
+  <line x1="1122" y1="76" x2="1122" y2="140" stroke="#9aa4b2" stroke-width="1"/>
+  <text x="1188" y="150" class="sub" text-anchor="middle">memory path (in top)</text>
+  <text x="1012" y="150" class="sub" text-anchor="middle">inside each core</text>
+  <rect x="900" y="168" width="362" height="599" rx="8" fill="#fafbfc" stroke="#c46f12" stroke-width="1.6"/>
+  <rect x="908" y="178" width="346" height="22" rx="3" fill="#fbe9d6"/>
+  <text x="916" y="193" class="ttl2">You build</text>
+  <text x="918" y="208" class="lblb">1.</text>
+  <text x="934" y="208" class="lbl">amoadd.w decode in control_unit: the control</text>
+  <text x="934" y="223" class="lbl">signals B&#x27;s MEM side needs (Wed → Thu 3, first)</text>
+  <text x="918" y="238" class="lblb">2.</text>
+  <text x="934" y="238" class="lbl">M extension: decode, mul / div unit in EX,</text>
+  <text x="934" y="253" class="lbl">DivBusyE into hazard_unit (Thu → Sat)</text>
+  <text x="918" y="268" class="lblb">3.</text>
+  <text x="934" y="268" class="lbl">binc: decode, RMW sequencer in MEM, RmwBusyM</text>
+  <text x="934" y="283" class="lbl">(Sat → Mon)</text>
+  <text x="916" y="298" class="sub">Other packages ask A for decode changes instead</text>
+  <text x="916" y="313" class="sub">of editing control_unit.</text>
+  <rect x="908" y="334" width="346" height="22" rx="3" fill="#fbe9d6"/>
+  <text x="916" y="349" class="ttl2">Done when</text>
+  <text x="920" y="364" class="lbl">•</text>
+  <text x="934" y="364" class="lbl">all 8 M instructions pass C&#x27;s tests, including</text>
+  <text x="934" y="379" class="lbl">÷0 and INT_MIN ÷ −1</text>
+  <text x="920" y="394" class="lbl">•</text>
+  <text x="934" y="394" class="lbl">the 42-test regression passes with M_EN on and</text>
+  <text x="934" y="409" class="lbl">off</text>
+  <text x="920" y="424" class="lbl">•</text>
+  <text x="934" y="424" class="lbl">pdf using binc returns a0 = 15363 in fewer</text>
+  <text x="934" y="439" class="lbl">cycles (benchmark row)</text>
+  <rect x="908" y="460" width="346" height="22" rx="3" fill="#fbe9d6"/>
+  <text x="916" y="475" class="ttl2">You write the tests for D</text>
+  <text x="920" y="490" class="lbl">•</text>
+  <text x="934" y="490" class="lbl">I-cache against a byte-array model; all tests</text>
+  <text x="934" y="505" class="lbl">pass with ICACHE_EN on</text>
+  <text x="920" y="520" class="lbl">•</text>
+  <text x="934" y="520" class="lbl">L2 gives the same a0 as no L2 at LATENCY 6 and</text>
+  <text x="934" y="535" class="lbl">12</text>
+  <text x="920" y="550" class="lbl">•</text>
+  <text x="934" y="550" class="lbl">dashboard numbers equal the benchmark harness</text>
+  <text x="934" y="565" class="lbl">numbers</text>
+  <rect x="908" y="586" width="346" height="22" rx="3" fill="#fbe9d6"/>
+  <text x="916" y="601" class="ttl2">Talks to</text>
+  <text x="920" y="616" class="lbl">•</text>
+  <text x="934" y="616" class="lbl">B: amoadd control signals, sharing the RMW</text>
+  <text x="934" y="631" class="lbl">sequencer</text>
+  <text x="920" y="646" class="lbl">•</text>
+  <text x="934" y="646" class="lbl">C: writes A&#x27;s tests</text>
+  <text x="920" y="661" class="lbl">•</text>
+  <text x="934" y="661" class="lbl">D: ICacheBusyF is a new hazard_unit input</text>
+  <rect x="908" y="682" width="346" height="22" rx="3" fill="#fbe9d6"/>
+  <text x="916" y="697" class="ttl2">If it slips</text>
+  <text x="920" y="712" class="lbl">•</text>
+  <text x="934" y="712" class="lbl">Sat 5: if binc&#x27;s read-modify-write is not</text>
+  <text x="934" y="727" class="lbl">working, switch to the lbux fallback (load from</text>
+  <text x="934" y="742" class="lbl">rs1 + rs2, no store).</text>
+  <text x="20" y="82" class="ttl2">1 · amoadd.w decode (Wed → Thu 3, first, because B needs it)</text>
+  <text x="20" y="100" class="lbl">amoadd.w rd, rs2, (rs1): opcode 0101111, funct3 010, funct5 00000. Decode only: raise MemRead + MemWrite + an Amo flag in ID and carry them</text>
+  <text x="20" y="114" class="lbl">down the pipeline. B builds what MEM does with them. Merge early so B is not blocked.</text>
+  <text x="20" y="150" class="ttl2">2 · M extension (Thu → Sat): opcode 0110011, funct7 0000001</text>
+  <rect x="20" y="162" width="80" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="176.0" class="lblb" text-anchor="middle">instr</text>
+  <rect x="100" y="162" width="60" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="176.0" class="lblb" text-anchor="middle">funct3</text>
+  <rect x="160" y="162" width="280" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="176.0" class="lblb" text-anchor="middle">result in rd</text>
+  <rect x="20" y="182" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="196.0" class="mono" text-anchor="middle">mul</text>
+  <rect x="100" y="182" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="196.0" class="mono" text-anchor="middle">000</text>
+  <rect x="160" y="182" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="196.0" class="lbl" text-anchor="middle">low 32 bits of rs1 × rs2</text>
+  <rect x="20" y="202" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="216.0" class="mono" text-anchor="middle">mulh</text>
+  <rect x="100" y="202" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="216.0" class="mono" text-anchor="middle">001</text>
+  <rect x="160" y="202" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="216.0" class="lbl" text-anchor="middle">high 32 bits, signed × signed</text>
+  <rect x="20" y="222" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="236.0" class="mono" text-anchor="middle">mulhsu</text>
+  <rect x="100" y="222" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="236.0" class="mono" text-anchor="middle">010</text>
+  <rect x="160" y="222" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="236.0" class="lbl" text-anchor="middle">high 32 bits, signed × unsigned</text>
+  <rect x="20" y="242" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="256.0" class="mono" text-anchor="middle">mulhu</text>
+  <rect x="100" y="242" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="256.0" class="mono" text-anchor="middle">011</text>
+  <rect x="160" y="242" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="256.0" class="lbl" text-anchor="middle">high 32 bits, unsigned × unsigned</text>
+  <rect x="20" y="262" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="276.0" class="mono" text-anchor="middle">div</text>
+  <rect x="100" y="262" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="276.0" class="mono" text-anchor="middle">100</text>
+  <rect x="160" y="262" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="276.0" class="lbl" text-anchor="middle">signed quotient</text>
+  <rect x="20" y="282" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="296.0" class="mono" text-anchor="middle">divu</text>
+  <rect x="100" y="282" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="296.0" class="mono" text-anchor="middle">101</text>
+  <rect x="160" y="282" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="296.0" class="lbl" text-anchor="middle">unsigned quotient</text>
+  <rect x="20" y="302" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="316.0" class="mono" text-anchor="middle">rem</text>
+  <rect x="100" y="302" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="316.0" class="mono" text-anchor="middle">110</text>
+  <rect x="160" y="302" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="316.0" class="lbl" text-anchor="middle">signed remainder</text>
+  <rect x="20" y="322" width="80" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="60.0" y="336.0" class="mono" text-anchor="middle">remu</text>
+  <rect x="100" y="322" width="60" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="130.0" y="336.0" class="mono" text-anchor="middle">111</text>
+  <rect x="160" y="322" width="280" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="300.0" y="336.0" class="lbl" text-anchor="middle">unsigned remainder</text>
+  <text x="450" y="176" class="lblb">Special cases (from the spec, no traps)</text>
+  <rect x="450" y="186" width="130" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="515.0" y="200.0" class="lblb" text-anchor="middle">case</text>
+  <rect x="580" y="186" width="140" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="650.0" y="200.0" class="lblb" text-anchor="middle">quotient</text>
+  <rect x="720" y="186" width="120" height="20" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="780.0" y="200.0" class="lblb" text-anchor="middle">remainder</text>
+  <rect x="450" y="206" width="130" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="515.0" y="220.0" class="lbl" text-anchor="middle">x ÷ 0</text>
+  <rect x="580" y="206" width="140" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="650.0" y="220.0" class="lbl" text-anchor="middle">−1 (all ones)</text>
+  <rect x="720" y="206" width="120" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="780.0" y="220.0" class="lbl" text-anchor="middle">x</text>
+  <rect x="450" y="226" width="130" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="515.0" y="240.0" class="lbl" text-anchor="middle">INT_MIN ÷ −1</text>
+  <rect x="580" y="226" width="140" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="650.0" y="240.0" class="lbl" text-anchor="middle">INT_MIN</text>
+  <rect x="720" y="226" width="120" height="20" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="780.0" y="240.0" class="lbl" text-anchor="middle">0</text>
+  <text x="450" y="268" class="lbl">Multiply: one cycle, a 33 × 33 signed product, then</text>
+  <text x="450" y="282" class="lbl">pick the low or high half. Verilator handles the *.</text>
+  <text x="450" y="296" class="lbl">Divide: 32-cycle shift-subtract, one quotient bit</text>
+  <text x="450" y="310" class="lbl">per cycle. DivBusyE freezes F, D and E until done.</text>
+  <text x="20" y="368" class="lblb">Divider states</text>
+  <rect x="20" y="378" width="170" height="46" rx="4" class="A"/>
+  <text x="105.0" y="398.5" class="ttl2" text-anchor="middle">IDLE</text>
+  <text x="105.0" y="413.5" class="sub" text-anchor="middle">DivBusyE = 0</text>
+  <rect x="290" y="378" width="170" height="46" rx="4" class="A"/>
+  <text x="375.0" y="398.5" class="ttl2" text-anchor="middle">BUSY</text>
+  <text x="375.0" y="413.5" class="sub" text-anchor="middle">32 cycles, 1 bit each</text>
+  <rect x="560" y="378" width="170" height="46" rx="4" class="A"/>
+  <text x="645.0" y="398.5" class="ttl2" text-anchor="middle">DONE</text>
+  <text x="645.0" y="413.5" class="sub" text-anchor="middle">result → ExecResult</text>
+  <path d="M190,401.0 L290,401.0" class="w" marker-end="url(#arr)"/>
+  <text x="240.0" y="395.0" class="sub" text-anchor="middle">div / rem in EX</text>
+  <path d="M460,401.0 L560,401.0" class="w" marker-end="url(#arr)"/>
+  <text x="510.0" y="395.0" class="sub" text-anchor="middle">count = 32</text>
+  <path d="M645.0,424 L645.0,442 L105,442 L105,424" class="w" marker-end="url(#arr)"/>
+  <text x="350" y="456" class="sub" text-anchor="middle">next cycle (EX moves on)</text>
+  <text x="20" y="476" class="ttl2">3 · Custom instruction binc (Sat → Mon)</text>
+  <text x="20" y="494" class="mono">binc rd, rs1, rs2  ·  custom-0: opcode 0001011, R-type, funct3 000, funct7 0000000</text>
+  <text x="20" y="510" class="mono">addr = rs1 + rs2;   rd = mem8[addr] + 1;   mem8[addr] = rd     (assembler: .insn r 0x0B, 0, 0, rd, rs1, rs2)</text>
+  <text x="20" y="540" class="lblb">The pdf build loop per data byte</text>
+  <rect x="20" y="550" width="210" height="19" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="563.5" class="lblb" text-anchor="middle">today: 8 instructions</text>
+  <rect x="230" y="550" width="210" height="19" fill="#fde7cf" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="563.5" class="lblb" text-anchor="middle">with binc: 5 instructions</text>
+  <rect x="20" y="569" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="582.5" class="mono" text-anchor="middle">add a5, a1, a2</text>
+  <rect x="230" y="569" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="582.5" class="mono" text-anchor="middle">add a5, a1, a2</text>
+  <rect x="20" y="588" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="601.5" class="mono" text-anchor="middle">lbu t0, 0(a5)</text>
+  <rect x="230" y="588" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="601.5" class="mono" text-anchor="middle">lbu t0, 0(a5)</text>
+  <rect x="20" y="607" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="620.5" class="mono" text-anchor="middle">add a6, t0, a3</text>
+  <rect x="230" y="607" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="620.5" class="mono" text-anchor="middle">binc t1, a3, t0</text>
+  <rect x="20" y="626" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="639.5" class="mono" text-anchor="middle">lbu t1, 0(a6)</text>
+  <rect x="230" y="626" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="639.5" class="mono" text-anchor="middle">addi a2, a2, 1</text>
+  <rect x="20" y="645" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="658.5" class="mono" text-anchor="middle">addi t1, t1, 1</text>
+  <rect x="230" y="645" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="658.5" class="mono" text-anchor="middle">bne t1, a4, loop</text>
+  <rect x="20" y="664" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="677.5" class="mono" text-anchor="middle">sb t1, 0(a6)</text>
+  <rect x="230" y="664" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="677.5" class="mono" text-anchor="middle"></text>
+  <rect x="20" y="683" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="696.5" class="mono" text-anchor="middle">addi a2, a2, 1</text>
+  <rect x="230" y="683" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="696.5" class="mono" text-anchor="middle"></text>
+  <rect x="20" y="702" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="125.0" y="715.5" class="mono" text-anchor="middle">bne t1, a4, loop</text>
+  <rect x="230" y="702" width="210" height="19" fill="#ffffff" stroke="#c46f12" stroke-width="1.2"/>
+  <text x="335.0" y="715.5" class="mono" text-anchor="middle"></text>
+  <text x="450" y="560" class="lbl">RMW sequencer in MEM (shared with B):</text>
+  <text x="450" y="575" class="lbl">1. read the line or byte through the L1</text>
+  <text x="450" y="590" class="lbl">2. add (binc: +1, amoadd: + rs2)</text>
+  <text x="450" y="605" class="lbl">3. write back through the normal store path</text>
+  <text x="450" y="620" class="lbl">RmwBusyM freezes F, D, E and M meanwhile.</text>
+  <text x="450" y="635" class="lbl">binc returns the new value, amoadd the old one.</text>
+  <text x="450" y="650" class="lbl"></text>
+  <text x="450" y="665" class="lbl">Both write rd in WB like a load, so the existing</text>
+  <text x="450" y="680" class="lbl">forwarding and load-use rules still apply.</text>
+  <text x="450" y="695" class="lbl"></text>
+  <text x="450" y="710" class="lbl">Show it: same PDF plot and a0 = 15363,</text>
+  <text x="450" y="725" class="lbl">fewer cycles in the benchmark table.</text>
+  <text x="20" y="789" class="sub">Diagram wrong or out of date? Open a &quot;Diagram error / change request&quot; issue.</text>
+</svg>
