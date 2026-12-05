@@ -1,0 +1,7 @@
+`verilator_config
+public_flat_rd -module "core" -var "PCE"
+public_flat_rd -module "core" -var "TakenE"
+public_flat_rd -module "core" -var "TargetE"
+public_flat_rd -module "core" -var "PredTakenE"
+public_flat_rd -module "core" -var "PredTargetE"
+public_flat_rd -module "top" -var "WriteDone"
