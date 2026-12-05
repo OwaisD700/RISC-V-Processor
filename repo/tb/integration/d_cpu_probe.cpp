@@ -1,13 +1,38 @@
-// Headless check of the production dashboard counters and the benchmark's
-// final-a0 window. Each process opens fresh program.hex and data.hex files.
+// Independent core-0 counter check. The benchmark window ends at the last change to a0.
 #include "Vtop.h"
 #include "Vtop___024root.h"
-#include "../vbuddy/dashboard_metrics.h"
 
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <string>
+
+// Sample once per CPU cycle after reset, on the same edge as the benchmark.
+struct ProbeCounters {
+    uint64_t cycles = 0, instructions = 0, loads = 0, misses = 0, mispredicts = 0;
+
+    template<class Root>
+    void sample(const Root& root) {
+        ++cycles;
+        // Flush/reset injects an ADDI x0,x0,0 with a cleared PC+4.
+        // A genuine software NOP still carries the program address.
+        if (!root.top__DOT__core0__DOT__StallE && root.top__DOT__core0__DOT__PCPlus4E) {
+            if (root.top__DOT__core0__DOT__RegWriteE || root.top__DOT__core0__DOT__MemWriteE ||
+                root.top__DOT__core0__DOT__BranchE)
+                ++instructions;
+            if (root.top__DOT__core0__DOT__MispredictE)
+                ++mispredicts;
+        }
+        if (root.top__DOT__core0__DOT__MemReadM && !root.top__DOT__ReadReq) ++loads;
+        if (root.top__DOT__ReadDone) ++misses;
+    }
+
+    unsigned cpiHundredths() const { return instructions ? (100 * cycles) / instructions : 0; }
+    unsigned hitLights() const {
+        // A refill can complete a cycle before its load is counted.
+        return loads > misses ? (8 * (loads - misses)) / loads : 0;
+    }
+};
 
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
@@ -29,7 +54,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 10; ++i) cycle();
     top.rst = 0;
 
-    DashboardMetrics metrics, atResult;
+    ProbeCounters metrics, atResult;
     uint64_t executed = 0, wrongPredictions = 0, stores = 0, storesAtResult = 0;
     uint32_t last = top.a0;
     for (unsigned i = 0; i < limit; ++i) {
@@ -37,7 +62,7 @@ int main(int argc, char** argv) {
         const auto& r = *top.rootp;
         metrics.sample(r);
         // An EX bubble carries PC=0. All executable firmware lives at 0xbfc00000.
-        // This instruction oracle does not use the dashboard's control-bit test.
+        // This instruction oracle does not use the probe's control-bit test.
         if (r.top__DOT__core0__DOT__PCE && !r.top__DOT__core0__DOT__StallE) {
             ++executed;
             const bool actual = r.top__DOT__core0__DOT__TakenE;

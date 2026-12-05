@@ -24,7 +24,7 @@ def build(rtl, out, module, source, *options, prefix=None):
 
 def check_cpu(rtl, work, name, options, golden=None, test_l2=False):
     exe = build(rtl, work / name, "top", TB / "integration/d_cpu_probe.cpp",
-                TB / "vbuddy/dashboard_signals.vlt", TB / "integration/dashboard_oracle.vlt", *options)
+                TB / "integration/dashboard_oracle.vlt", *options)
     # Run all five supplied CPU workloads, plus the triangle PDF dataset.
     rows = {}
     programs = [
@@ -72,9 +72,9 @@ def check_cpu(rtl, work, name, options, golden=None, test_l2=False):
 
 
 def benchmark(rtl, work):
-    """Run the team's original GoogleTest on the same RTL as the dashboard."""
+    """Run the team's original GoogleTest on the same RTL as the headless probe."""
     exe = build(rtl, work / "benchmark-build", "top", TB / "tests/top-benchmark_tb.cpp",
-                TB / "vbuddy/dashboard_signals.vlt", TB / "integration/dashboard_oracle.vlt",
+                TB / "integration/dashboard_oracle.vlt",
                 "--trace", "--trace-depth", "1",
                 "-CFLAGS", os.environ.get("GTEST_CFLAGS", "-pthread"),
                 "-LDFLAGS", os.environ.get("GTEST_LIBS", "-lgtest_main -lgtest -pthread"), prefix="Vdut")
