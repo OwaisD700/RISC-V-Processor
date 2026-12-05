@@ -3,7 +3,8 @@ module core #(
     // x4 (tp) starts as HART_ID so each core can tell which one it is
     parameter HART_ID = 0,
     parameter ICACHE_EN = 0, // 1: instruction cache in front of a slow instruction memory
-    parameter bit M_EN = 0, BINC_EN = 0
+    parameter bit M_EN = 0, BINC_EN = 0,
+    parameter UNCACHED_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -453,7 +454,7 @@ rmw_unit rmw(
 assign MemBusyM = CacheBusyM || RmwBusyM;
 assign ReadDataM = BincM ? RmwResultM : CacheReadDataM;
 
-data_cache cache_unit(
+data_cache #(.UNCACHED_WINDOW(UNCACHED_EN)) cache_unit(
     .clk(clk),
     .rst(rst),
     .MemRead(BincM ? RmwReadM : (MemReadM && !AmoM)),

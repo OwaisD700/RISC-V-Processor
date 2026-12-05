@@ -36,7 +36,7 @@ logic [2:0] WriteFunct30;
 logic Lock0;
 /* verilator lint_on UNUSED */
 
-core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN)) core0(
+core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2)) core0(
     .clk(clk),
     .rst(rst),
     .trigger(trigger),
@@ -75,7 +75,7 @@ generate
         /* verilator lint_off UNUSED */
         logic [31:0] a01;
         /* verilator lint_on UNUSED */
-        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN)) core1(
+        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2)) core1(
             .clk(clk),
             .rst(rst),
             .trigger(trigger),
