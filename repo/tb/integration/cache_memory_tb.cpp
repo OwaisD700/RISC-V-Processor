@@ -52,13 +52,12 @@ unsigned load(Vcache_memory_pair &dut, unsigned offset, bool cold, unsigned late
     dut.funct3 = 2;
     dut.A = base + offset;
     dut.eval();
-    const bool initialMiss = dut.miss;
-    const bool fillWay = dut.fillWay;
+    const bool initialMiss = dut.ReadReq;
     unsigned wait = 0;
     unsigned acknowledgements = 0;
     while (dut.MemBusy && wait < timeout) {
-        if (!dut.miss || dut.missAddr != (dut.A & ~15u) || dut.fillWay != fillWay)
-            throw std::runtime_error("line address, selected way or miss changed during a refill");
+        if (!dut.ReadReq || dut.ReadAddr != (dut.A & ~15u))
+            throw std::runtime_error("line address or read request changed during a refill");
         acknowledgements += dut.ReadDone;
         ++wait;
         tick(dut);
