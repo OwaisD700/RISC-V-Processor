@@ -21,7 +21,7 @@ LOG_DIR="$SCRIPT_DIR/test_out/$basename"
 # Create output directory for disassembly, hex and waveforms
 mkdir -p $LOG_DIR
 
-riscv64-unknown-elf-as -R -march=rv32im -mabi=ilp32 \
+riscv64-unknown-elf-as -R -march=rv32ima -mabi=ilp32 \
                         -o "a.out" "$input_file"
 
 riscv64-unknown-elf-ld -melf32lriscv \
