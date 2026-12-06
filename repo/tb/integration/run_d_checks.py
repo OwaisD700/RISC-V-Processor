@@ -62,8 +62,9 @@ def check_cpu(rtl, work, name, options, golden=None, test_l2=False):
             raise AssertionError((name, label, "CPI", row))
         if lights != (8 * max(0, loads - misses) // loads if loads else 0):
             raise AssertionError((name, label, "hit lights", row))
-        if golden and label in golden and row[:4] != golden[label]:
-            raise AssertionError((name, label, row[:4], golden[label]))
+               counts = (cycles, loads, misses, stores, mispredicts)
+        if golden and label in golden and counts != golden[label]:
+            raise AssertionError((name, label, counts, golden[label]))
         rows[label] = row
         print(f"{name} {label}: a0={value} cycles={cycles} loads={loads} misses={misses} "
               f"stores={stores} instructions={instructions} mispredicts={mispredicts} "
@@ -88,7 +89,7 @@ def benchmark(rtl, work):
         trace.mkdir(parents=True)
         (trace / "waveform.vcd").symlink_to(os.devnull)
     output = subprocess.check_output([exe], cwd=run, text=True)
-    pattern = r"^BENCH (1_addi_bne|5_pdf gaussian|5_pdf triangle) (\d+) cycles, (\d+) loads, (\d+) misses, (\d+) stores$"
+        pattern = r"^BENCH (1_addi_bne|5_pdf gaussian|5_pdf triangle) (\d+) cycles, (\d+) loads, (\d+) misses, (\d+) stores, (\d+) mispredicts$"
     rows = {label.split()[-1]: tuple(map(int, row))
             for label, *row in re.findall(pattern, output, re.MULTILINE)}
     if rows.keys() != BENCHMARK_PROGRAMS:
