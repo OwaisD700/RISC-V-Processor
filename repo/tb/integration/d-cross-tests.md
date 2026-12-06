@@ -20,13 +20,13 @@ On split commit `2b357df`, Verilator 5.052 matched all words and observed 2,333 
 
 The headless probe computes its own core-0 counters from the RTL signals. The check runs independently of the Vbuddy dashboard and its launcher. For each cycle, it independently checks executed instructions using the execute-stage PC and derives mispredictions from actual and predicted directions and targets. An instruction held in EX counts when it advances. A reset or flush bubble carries a cleared PC+4, including when its synthetic NOP decodes as a register write.
 
-For the three benchmark workloads, the probe takes the last change to `a0` as the measurement endpoint. It compares cycles, loads, refill completions and store acknowledgements with a fresh run of the team's unchanged `tests/top-benchmark_tb.cpp` on the same RTL. The last two columns are reference values calculated by the probe. CPI is truncated to hundredths, and the LED count is eight times the L1 data hit ratio rounded down.
+For the three benchmark workloads, the probe takes the last change to `a0` as the measurement endpoint. It compares cycles, loads, refill completions, store acknowledgements and branch mispredictions with a fresh run of the team's unchanged `tests/top-benchmark_tb.cpp` on the same RTL. The last two columns are reference values calculated by the probe. CPI is truncated to hundredths, and the LED count is eight times the L1 data hit ratio rounded down.
 
 | Workload | Cycles | Loads | L1 misses | Stores | EX instructions | Mispredicts | Reference CPI | Reference LED count |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | ADDI/BNE | 772 | 0 | 0 | 0 | 768 | 2 | 1.00 | 0 |
-| Gaussian | 256309 | 30981 | 981 | 15620 | 124712 | 14 | 2.05 | 7 |
-| Triangle | 651451 | 79063 | 2479 | 39661 | 317040 | 14 | 2.05 | 7 |
+| Gaussian | 256300 | 30981 | 981 | 15619 | 124709 | 14 | 2.05 | 7 |
+| Triangle | 651442 | 79063 | 2479 | 39660 | 317037 | 14 | 2.05 | 7 |
 
 Checking the displayed values and button on the physical Vbuddy requires a separate run of Ilyas’s dashboard. Re-run this comparison after changing the stall protocol or memory ports.
 
