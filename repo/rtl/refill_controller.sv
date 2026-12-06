@@ -47,15 +47,12 @@ module refill_controller (
             if (MemReadDone) begin
                 if (CacheReadAddr >= 32'h100) next_state = FETCH;
                 else next_state = IDLE;
-                // CacheReadReq = 1;
-                // CacheReadAddr = tag;
             end
             else next_state = MISS;
         end
         FETCH: begin
             if (MemReadDone) begin
                 next_state = IDLE;
-                // data = MemReadLine;
             end
             else next_state = FETCH;
         end
@@ -65,23 +62,65 @@ module refill_controller (
         endcase
     end
 
+    always_ff @(posedge clk, posedge rst) begin
+        if (rst) begin
+            valid <= 0;
+            state <= IDLE;
+        end
+        else begin
+            state <= next_state;
+            if (state == MISS && next_state == FETCH) begin
+                tag <= CacheReadAddr + 32'h10;
+                valid <= 0;
+            end
+            else if (state == HIT && next_state == FETCH) begin
+                tag <= tag + 32'h10;
+                valid <= 0;
+            end
+            else if (state == FETCH) begin
+                if (MemReadDone) begin
+                    data <= MemReadLine;
+                    valid <= 1;
+                end
+            end
+            else if (state == IDLE && MemWriteDone && CacheWriteAddr[31:4] == tag[31:4]) valid <= 0;
+
+        end
+    end
+
+    always_comb begin
+        MemReadAddr = CacheReadAddr;
+        CacheReadLine = MemReadLine;
+        MemWriteReq = CacheWriteReq;
+        MemWriteAddr = CacheWriteAddr;
+        MemWriteData = CacheWriteData;
+        MemWriteFunct3 = CacheWriteFunct3;
+        CacheWriteDone = MemWriteDone;
+        case (state)
+        IDLE: begin
+            MemReadReq = 0;
+            CacheReadDone = 0;
+        end
+        MISS: begin
+            MemReadReq = 1;
+            CacheReadDone = MemReadDone;
+        end
+        FETCH: begin
+            MemReadReq = 1;
+            CacheReadDone = 0;
+            MemReadAddr = tag;
+            MemWriteReq = 0;
+            CacheWriteDone = 0;
+        end
+        HIT: begin
+            MemReadReq = 0;
+            CacheReadDone = 1;
+            CacheReadLine = data;
+        end
+        endcase
 
 
-
-
-
-
-    assign MemReadReq = CacheReadReq;
-    assign MemReadAddr = CacheReadAddr;
-    assign CacheReadDone = MemReadDone;
-    assign CacheReadLine = MemReadLine;
-    assign MemWriteReq = CacheWriteReq;
-    assign MemWriteAddr = CacheWriteAddr;
-    assign MemWriteData = CacheWriteData;
-    assign MemWriteFunct3 = CacheWriteFunct3;
-    assign CacheWriteDone = MemWriteDone;
-
-
+    end
 
 endmodule
 
