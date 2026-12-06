@@ -1,5 +1,7 @@
 // Connects the cache to the main_mem for the read path. Could consider removing later.
-module refill_controller (
+module refill_controller #(
+    parameter PREFETCH_EN = 0
+)(
     input logic clk,
     input logic rst,
     input logic CacheReadReq,
@@ -118,6 +120,18 @@ module refill_controller (
             CacheReadLine = data;
         end
         endcase
+        if (PREFETCH_EN == 0) begin
+            MemReadReq = CacheReadReq;
+            MemReadAddr = CacheReadAddr;
+            CacheReadLine = MemReadLine;
+            MemWriteReq = CacheWriteReq;
+            MemWriteAddr = CacheWriteAddr;
+            MemWriteData = CacheWriteData;
+            MemWriteFunct3 = CacheWriteFunct3;
+            CacheWriteDone = MemWriteDone;
+            CacheReadDone = MemReadDone;
+        end
+
 
 
     end
