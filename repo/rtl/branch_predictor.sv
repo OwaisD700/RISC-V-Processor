@@ -106,6 +106,7 @@ module branch_predictor # (
         if (rst) begin
             for (int i = 0; i < ENTRIES; i++) begin
                 valid[i[3:0]] <= 1'b0;
+                cnt[i[3:0]] <= WT;
             end
         end
         else begin
