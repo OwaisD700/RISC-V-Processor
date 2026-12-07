@@ -31,7 +31,7 @@ protected:
         {
             runSimulation(1);
             // a load finishes when it isn't waiting for a line
-            if (top_->rootp->top__DOT__core0__DOT__MemReadM && !top_->rootp->top__DOT__ReadReq)
+            if (top_->rootp->top__DOT__core0__DOT__MemReadM && !top_->rootp->top__DOT__core0__DOT__RcReadReq)
                 loadsSoFar++;
             if (top_->rootp->top__DOT__ReadDone) // one line fetched = one miss
                 missesSoFar++;
