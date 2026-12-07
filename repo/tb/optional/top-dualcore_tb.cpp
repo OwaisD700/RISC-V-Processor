@@ -1,8 +1,9 @@
 /*
- *  Dual-core tests: run with VFLAGS="-GN_CORES=2"
+ *  Dual-core tests: VFLAGS="-GN_CORES=2" ./doit.sh optional/top-dualcore_tb.cpp
+ *  Kept out of tests/ because core 0 waits for core 1 so it would hang on one core
  */
 
-#include "cpu_testbench.h"
+#include "../tests/cpu_testbench.h"
 
 #define CYCLES 20000
 
