@@ -148,10 +148,10 @@ The benchmark harness (D) gives **cycles until `a0` first holds its final value*
 | + `binc` (pdf rewritten) | 772 | 308865 | 783689 | 0 / 2, 1007 / 14, 2505 / 14 |
 | + write buffer | 772 | 308339 | 783163 | 0 / 2, 1007 / 14, 2505 / 14 |
 | + RAS | 772 | 308335 | 783159 | 0 / 2, 1007 / 12, 2505 / 12 |
-| + gshare | | | | |
+| + gshare | 782 | 308351 | 783175 | 0 / 7, 1007 / 24, 2505 / 24 |
 | + second core (two-core pdf) | | | | |
 
-Rows are in the order the features were merged. Misses count every line fetched from `main_mem` so from the prefetcher row on they include prefetched lines. From the L2 row on, `main_mem` has `LATENCY` 12, without the L2 it takes 352311 / 894716 so the L2 only saves about 270 cycles on gaussian (pdf's misses are first touches which miss in the L2 too). The `binc` row runs `5_pdf_binc` (`optional/top-benchmark-binc_tb.cpp`). With the write buffer the original 5_pdf takes 218093 / 551656 which is faster than the binc version because binc's stores skip the buffer.
+Rows are in the order the features were merged. Misses count every line fetched from `main_mem` so from the prefetcher row on they include prefetched lines. From the L2 row on, `main_mem` has `LATENCY` 12, without the L2 it takes 352311 / 894716 so the L2 only saves about 270 cycles on gaussian (pdf's misses are first touches which miss in the L2 too). The `binc` row runs `5_pdf_binc` (`optional/top-benchmark-binc_tb.cpp`). With the write buffer the original 5_pdf takes 218093 / 551656 which is faster than the binc version because binc's stores skip the buffer. Performance got worse with gshare (more mispredicts) as the per-PC counters perform the predicts well already and each history pattern must warm up its own counter so GSHARE_EN defaults to 0.
 
 
 The arithmetic microbenchmarks use identical positive operands and write `a0` only once. Each measurement starts immediately after reset and ends on the first cycle with the expected result. Both programs then loop on the final instruction. These are simulated cycle counts for the complete programs, including operand setup and writeback.

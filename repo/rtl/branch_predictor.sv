@@ -1,7 +1,8 @@
 module branch_predictor # (
     parameter WIDTH = 32,
     parameter ENTRIES = 16,
-    parameter RAS_EN = 0
+    parameter RAS_EN = 0,
+    parameter GSHARE_EN = 0
 )(
     input logic clk,
     input logic rst,
@@ -10,6 +11,7 @@ module branch_predictor # (
     /* verilator lint_off UNUSED */
     input logic [WIDTH-1:0] InstrF,
     input logic StallF,
+    input logic UpdateBranch,
 
     output logic PredTakenF,
     output logic [WIDTH-1:0] PredTargetF,
@@ -52,21 +54,43 @@ module branch_predictor # (
         end
     end
 
+    //
+
+    // gshare
+    logic [3:0] ghr;
+    always_ff @(posedge clk, posedge rst) begin
+        if (rst) begin
+            ghr <= 4'd0;
+        end
+        else begin
+            if (UpdateEn && UpdateBranch) ghr <= {ghr[2:0], UpdateTaken}; //ghr is tracking if the updates are being taken
+        end
+    end
+
+    
 
     assign row = PCF[5:2];
     assign hit = valid[row] && (tag[row] == PCF[31:6]);
-    assign PredTakenF =  (RAS_EN == 1 && is_ret) ? 1 : hit && cnt[row][1];
-    assign PredTargetF = (RAS_EN == 1 && is_ret) ? ras[top] : target[row];
-
     assign urow = UpdatePC[5:2];
     assign uhit = valid[urow] && (tag[urow] == UpdatePC[31:6]);
+    
+    //gshare
+    logic [3:0] crow, curow;
+    assign crow = (GSHARE_EN == 1) ? row ^ ghr : row;
+    assign curow = (GSHARE_EN == 1) ? urow ^ ghr : urow;
+
+    assign PredTakenF =  (RAS_EN == 1 && is_ret) ? 1 : hit && cnt[crow][1];
+    assign PredTargetF = (RAS_EN == 1 && is_ret) ? ras[top] : target[row];
+
+
+
 
 
     typedef enum logic [1:0] {SNT, WNT, WT, ST} pred_state;
     pred_state next_state;
 
     always_comb begin
-        case (cnt[urow])
+        case (cnt[curow])
         SNT:    if (UpdateTaken) next_state = WNT;
                 else next_state = SNT;
         WNT:    if (UpdateTaken) next_state = WT;
@@ -88,14 +112,14 @@ module branch_predictor # (
             if (UpdateEn) begin
                 
                 if (uhit) begin
-                    cnt[urow] <= next_state;
+                    cnt[curow] <= next_state;
                 end
                 else begin // new branch
                     if (UpdateTaken) begin
                         valid[urow] <= 1;
                         tag[urow] <= UpdatePC[31:6];
                         target[urow] <= UpdateTarget;
-                        cnt[urow] <= WT;
+                        cnt[curow] <= WT;
                     end
                 end
             end
