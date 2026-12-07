@@ -133,7 +133,8 @@ logic [2:0] CacheWriteFunct3;
 logic [127:0] CacheReadLine;
 
 // refill controller's memory side, before the write buffer
-logic RcReadReq, RcWriteReq, RcWriteDone;
+logic RcReadReq  /* verilator public_flat_rd */; 
+logic RcWriteReq, RcWriteDone;
 logic [31:0] RcWriteAddr, RcWriteData;
 logic [2:0] RcWriteFunct3;
 logic  WbufEmpty /* verilator public_flat_rd */;
