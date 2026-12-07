@@ -23,7 +23,7 @@ Each block **looks like `main_mem` to the block above it and like the cache to t
 | 5 | L2 (`data_cache.sv`, bigger) | D | arbiter | `main_mem` |
 | 6 | `main_mem` | C | L2 | none |
 
-**New rule M4 (Lock, B + C).** A core raises `Lock` on its port before the read of an `amoadd.w` and lowers it after that instruction's `WriteDone`. While `Lock` is high the arbiter does not grant the other core. `Lock` is ignored by every block except the arbiter; blocks between the core and the arbiter pass it through unchanged.
+**New rule M4 (Lock, B + C).** A core raises `Lock` on its port before the read of an `amoadd.w` and lowers it after that instruction's `WriteDone`. While `Lock` is high the arbiter does not grant the other core. `Lock` is ignored by every block except the arbiter; blocks between the core and the arbiter pass it through unchanged. The `amoadd.w` write is never held in the write buffer: once the buffer is empty it passes it straight through, so the `WriteDone` that lowers `Lock` is memory's own.
 
 **Read-only link (D).** The instruction cache and `instr_mem` use only the read half: `ReadReq`, `ReadAddr`, `ReadDone`, `ReadLine`, with M1 and M2.
 
@@ -100,9 +100,9 @@ The MEM-stage sequencer sits between the pipeline and L1. With `BINC_EN=1`, it a
 | `RmwResultM` | out | 32 | `binc`: the new count (byte, zero-extended). `amoadd.w`: the old word. Goes into `ReadDataM` |
 | `Lock` | out | 1 | M4, for `amoadd.w` only |
 
-The atomic decoder carries `AmoD` through `AmoE` to `AmoM`. In MEM, `ExecResultM` holds the forwarded `rs1` address and `WriteDataM` holds the forwarded `rs2` addend. Until B connects the locked atomic operation, the core suppresses ordinary cache requests, forwarding and register writeback for `AmoM`.
+The atomic decoder carries `AmoD` through `AmoE` to `AmoM`. In MEM, `ExecResultM` holds the forwarded `rs1` address and `WriteDataM` holds the forwarded `rs2` addend. While `AmoM` or `BincM` is active, the RMW sequencer drives the cache (the core's cache request, address, data and funct3 come from it, not from ordinary load/store signals), and `rd` is written with `RmwResultM`.
 
-**Uncached window (B, reviewed by D):** addresses `0x000`–`0x0FF`. `data_cache` gets one new input, `Uncached = (A < 32'h100)`: a load there always misses and never fills, a store goes through as today (write-through, no-write-allocate). `amoadd.w` is only used inside this window.
+**Uncached window (B, reviewed by D):** addresses `0x000`–`0x0FF`. `data_cache` has a parameter `UNCACHED_WINDOW` (default 0). When 1, a load with `A < 32'h100` always goes to memory and never fills the cache, and a store goes through as today (write-through, no write-allocate). `core` takes `UNCACHED_EN` and passes it on; `top` sets it to `N_CORES == 2`, so a single-core build is unchanged. `amoadd.w` is only used inside this window.
 
 ## 7. `hazard_unit` (A)
 
@@ -130,7 +130,7 @@ The cache wait and the read-modify-write wait both hold EX/MEM, flush WB and def
 
 ## 9. Write buffer (B) and prefetcher (C)
 
-**Write buffer:** `WBUF_DEPTH` entries (default 4) of `{WriteAddr, WriteData, WriteFunct3}`. A store goes in and the L1 sees `WriteDone` the next cycle. Entries drain in order, one `WriteReq` at a time. A load miss below the L1 waits until the buffer is empty. Full buffer → the L1 holds `MemBusyM`. Exposes `WbufEmpty` (section 6) and `WbufFull` (dashboard).
+**Write buffer:** `WBUF_DEPTH` entries (default 4) of `{WriteAddr, WriteData, WriteFunct3}`. A store goes in and the L1 sees `WriteDone` the next cycle. Entries drain in order, one `WriteReq` at a time. A load miss below the L1 waits until the buffer is empty. Full buffer → the L1 holds `MemBusyM`. Exposes `WbufEmpty` (section 6) and `WbufFull` (dashboard). The read request to the lower link is `ReadReq = (prefetcher read request) && WbufEmpty`, so a prefetch read also waits for the buffer to empty. For `binc` and `amoadd.w`, the buffer is bypassed when it is empty (`Bypass = RmwActiveM && WbufEmpty`); until then it drains normally. `WBUF_DEPTH` is fixed at 4 (pointer widths are hard-coded for now).
 
 **Prefetcher:** one-line stream buffer (tag + 16 bytes) inside `refill_controller.sv`.
 
@@ -150,13 +150,15 @@ Every switch defaults to **0** (off), except `N_CORES = 1`. All off = today's `m
 | Parameter | Owner | Turns on |
 |---|---|---|
 | `N_CORES` (1, 2) | B | second core and the arbiter |
-| `WBUF_EN`, `WBUF_DEPTH` | B | write buffer |
+| `WBUF_EN` | B | write buffer |
 | `PREFETCH_EN` | C | stream buffer |
 | `RAS_EN`, `GSHARE_EN` | C | RAS, gshare |
 | `ICACHE_EN` | D | instruction cache; `instr_mem` gets `LATENCY` |
 | `L2_EN` | D | L2 (16 KB, `L2_LATENCY` default 2) |
 | `M_EN` | A | M extension decode (off: those encodings stay illegal) |
 | `BINC_EN` | A | `binc` decode |
+
+*`UNCACHED_EN` and `HART_ID` are per-core parameters set by top; they are not top level switches*
 
 ## 11. Dashboard and benchmark signals (D reads, owners expose)
 
