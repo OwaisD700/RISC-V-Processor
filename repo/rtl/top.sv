@@ -5,7 +5,8 @@ module top #(
     parameter L2_EN = 0,
     parameter PREFETCH_EN = 0,
     parameter WBUF_EN = 0,
-    parameter N_CORES = 1
+    parameter N_CORES = 1,
+    parameter RAS_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -38,7 +39,7 @@ logic [2:0] WriteFunct30;
 logic Lock0;
 /* verilator lint_on UNUSED */
 
-core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN)) core0(
+core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN), .RAS_EN(RAS_EN)) core0(
     .clk(clk),
     .rst(rst),
     .trigger(trigger),
@@ -77,7 +78,7 @@ generate
         /* verilator lint_off UNUSED */
         logic [31:0] a01;
         /* verilator lint_on UNUSED */
-        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN)) core1(
+        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN), .RAS_EN(RAS_EN)) core1(
             .clk(clk),
             .rst(rst),
             .trigger(trigger),
