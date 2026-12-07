@@ -26,10 +26,12 @@ protected:
     // a different value on every input (on = 1 or 0 for the control bits)
     void setInputs(uint32_t base, int on)
     {
+        top->MulDivD = on;
         top->RegWriteD = on;
         top->ResultSrcD = on ? 2 : 1;
         top->MemWriteD = on;
         top->MemReadD = on;
+        top->AmoD = on;
         top->ALUControlD = on ? 0b1001 : 0b0110;
         top->ALUSrcD = on;
         top->ALUSrcAD = on;
@@ -52,10 +54,12 @@ protected:
     // outputs hold the values setInputs gave
     void checkOutputs(uint32_t base, int on)
     {
+        EXPECT_EQ(top->MulDivE, on);
         EXPECT_EQ(top->RegWriteE, on);
         EXPECT_EQ(top->ResultSrcE, on ? 2 : 1);
         EXPECT_EQ(top->MemWriteE, on);
         EXPECT_EQ(top->MemReadE, on);
+        EXPECT_EQ(top->AmoE, on);
         EXPECT_EQ(top->ALUControlE, on ? 0b1001 : 0b0110);
         EXPECT_EQ(top->ALUSrcE, on);
         EXPECT_EQ(top->ALUSrcAE, on);
@@ -78,9 +82,11 @@ protected:
     // a bubble: nothing that changes the CPU's state
     void checkBubble()
     {
+        EXPECT_EQ(top->MulDivE, 0);
         EXPECT_EQ(top->RegWriteE, 0);
         EXPECT_EQ(top->MemWriteE, 0);
         EXPECT_EQ(top->MemReadE, 0);
+        EXPECT_EQ(top->AmoE, 0);
         EXPECT_EQ(top->BranchE, 0);
         EXPECT_EQ(top->JumpE, 0);
         EXPECT_EQ(top->JalrE, 0);
