@@ -7,7 +7,8 @@ module core #(
     parameter UNCACHED_EN = 0,
     parameter PREFETCH_EN = 0,
     parameter WBUF_EN = 0,
-    parameter RAS_EN = 0
+    parameter RAS_EN = 0,
+    parameter GSHARE_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -198,7 +199,7 @@ generate
     end
 endgenerate
 
-branch_predictor #(.RAS_EN(RAS_EN)) predictor(
+branch_predictor #(.RAS_EN(RAS_EN), .GSHARE_EN(GSHARE_EN)) predictor(
     .clk(clk),
     .rst(rst),
     .PCF(PCF),
@@ -209,7 +210,8 @@ branch_predictor #(.RAS_EN(RAS_EN)) predictor(
     .UpdateTaken(TakenE), 
     .UpdateTarget(PCTargetE),
     .InstrF(InstrF),
-    .StallF(StallF)
+    .StallF(StallF),
+    .UpdateBranch(BranchE)
 );
 
 if_id fd_pipeline_reg(
