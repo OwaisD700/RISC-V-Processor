@@ -147,7 +147,7 @@ The benchmark harness (D) gives **cycles until `a0` first holds its final value*
 | + L2 (`LATENCY` 12) | 772 | 352041 | 894486 | 0 / 2, 1007 / 14, 2505 / 14 |
 | + `binc` (pdf rewritten) | 772 | 308865 | 783689 | 0 / 2, 1007 / 14, 2505 / 14 |
 | + write buffer | 772 | 308339 | 783163 | 0 / 2, 1007 / 14, 2505 / 14 |
-| + RAS | | | | |
+| + RAS | 772 | 308335 | 783159 | 0 / 2, 1007 / 12, 2505 / 12 |
 | + gshare | | | | |
 | + second core (two-core pdf) | | | | |
 

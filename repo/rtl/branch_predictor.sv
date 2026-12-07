@@ -55,8 +55,8 @@ module branch_predictor # (
 
     assign row = PCF[5:2];
     assign hit = valid[row] && (tag[row] == PCF[31:6]);
-    assign PredTakenF =  (RAS_EN && is_ret) ? 1 : hit && cnt[row][1];
-    assign PredTargetF = (RAS_EN && is_ret) ? ras[top] : target[row];
+    assign PredTakenF =  (RAS_EN == 1 && is_ret) ? 1 : hit && cnt[row][1];
+    assign PredTargetF = (RAS_EN == 1 && is_ret) ? ras[top] : target[row];
 
     assign urow = UpdatePC[5:2];
     assign uhit = valid[urow] && (tag[urow] == UpdatePC[31:6]);
