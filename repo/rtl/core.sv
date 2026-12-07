@@ -4,7 +4,8 @@ module core #(
     parameter HART_ID = 0,
     parameter ICACHE_EN = 0, // 1: instruction cache in front of a slow instruction memory
     parameter bit M_EN = 0, BINC_EN = 0,
-    parameter UNCACHED_EN = 0
+    parameter UNCACHED_EN = 0,
+    parameter PREFETCH_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -118,6 +119,19 @@ logic [2:0] funct3M;
 logic RegWriteW, MemReadW;
 logic [31:0] ExecResultW, ReadDataW, ResultW;
 logic [4:0] RdW;
+
+// Cache Wires
+logic CacheReadReq;
+logic CacheWriteReq;
+logic CacheReadDone;
+logic CacheWriteDone;
+logic [31:0] CacheReadAddr;
+logic [31:0] CacheWriteAddr;
+logic [31:0] CacheWriteData;
+logic [2:0] CacheWriteFunct3;
+logic [127:0] CacheReadLine;
+
+
 
 
 // Fetch Stage Instantiation
@@ -461,15 +475,38 @@ data_cache #(.UNCACHED_WINDOW(UNCACHED_EN)) cache_unit(
     .funct3(RmwActiveM ? RmwFunct3M : funct3M),
     .RD(CacheReadDataM),
     .MemBusy(CacheBusyM),
-    .ReadReq(ReadReq),
-    .ReadAddr(ReadAddr),
-    .ReadDone(ReadDone),
-    .ReadLine(ReadLine),
-    .WriteReq(WriteReq),
-    .WriteAddr(WriteAddr),
-    .WriteData(WriteData),
-    .WriteFunct3(WriteFunct3),
-    .WriteDone(WriteDone)
+    .ReadReq(CacheReadReq),
+    .ReadAddr(CacheReadAddr),
+    .ReadDone(CacheReadDone),
+    .ReadLine(CacheReadLine),
+    .WriteReq(CacheWriteReq),
+    .WriteAddr(CacheWriteAddr),
+    .WriteData(CacheWriteData),
+    .WriteFunct3(CacheWriteFunct3),
+    .WriteDone(CacheWriteDone)
+);
+
+refill_controller #(.PREFETCH_EN(PREFETCH_EN)) prefetch_unit(
+    .clk(clk),
+    .rst(rst),
+    .CacheReadReq(CacheReadReq),
+    .CacheReadAddr(CacheReadAddr),
+    .CacheReadDone(CacheReadDone),
+    .CacheReadLine(CacheReadLine),
+    .CacheWriteReq(CacheWriteReq),
+    .CacheWriteAddr(CacheWriteAddr),
+    .CacheWriteData(CacheWriteData),
+    .CacheWriteFunct3(CacheWriteFunct3),
+    .CacheWriteDone(CacheWriteDone),
+    .MemReadReq(ReadReq),
+    .MemReadAddr(ReadAddr),
+    .MemReadDone(ReadDone),
+    .MemReadLine(ReadLine),
+    .MemWriteReq(WriteReq),
+    .MemWriteAddr(WriteAddr),
+    .MemWriteData(WriteData),
+    .MemWriteFunct3(WriteFunct3),
+    .MemWriteDone(WriteDone)
 );
 
 mem_wb mw_pipeline_reg(
