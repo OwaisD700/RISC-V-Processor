@@ -5,7 +5,8 @@ module core #(
     parameter ICACHE_EN = 0, // 1: instruction cache in front of a slow instruction memory
     parameter bit M_EN = 0, BINC_EN = 0,
     parameter UNCACHED_EN = 0,
-    parameter PREFETCH_EN = 0
+    parameter PREFETCH_EN = 0,
+    parameter WBUF_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -130,6 +131,13 @@ logic [31:0] CacheWriteAddr;
 logic [31:0] CacheWriteData;
 logic [2:0] CacheWriteFunct3;
 logic [127:0] CacheReadLine;
+
+// refill controller's memory side, before the write buffer
+logic RcReadReq, RcWriteReq, RcWriteDone;
+logic [31:0] RcWriteAddr, RcWriteData;
+logic [2:0] RcWriteFunct3;
+logic  WbufEmpty /* verilator public_flat_rd */;
+logic WbufFull /* verilator public_flat_rd */;
 
 
 
@@ -450,11 +458,11 @@ logic [31:0] CacheReadDataM, RmwWriteDataM, RmwResultM, RmwAddrM;
 logic [2:0] RmwFunct3M;
 logic RmwReadM, RmwWriteM;
 
-// the RMW sequencer owns the cache for binc and ammoadd.w
+// the RMW sequencer owns the cache for binc and amoadd.w
 logic RmwActiveM;
 assign RmwActiveM = BincM || AmoM;
 rmw_unit rmw(
-    .clk(clk), .rst(rst), .BincM(BincM), .AmoM(AmoM), .WbufEmpty(1'b1),
+    .clk(clk), .rst(rst), .BincM(BincM), .AmoM(AmoM), .WbufEmpty(WbufEmpty),
     .ExecResultM(ExecResultM), .RmwAddrM(RmwAddrM),
     .WriteDataM(WriteDataM), .CacheBusyM(CacheBusyM), .CacheReadDataM(CacheReadDataM),
     .RmwReadM(RmwReadM), .RmwWriteM(RmwWriteM), .RmwFunct3M(RmwFunct3M),
@@ -498,16 +506,49 @@ refill_controller #(.PREFETCH_EN(PREFETCH_EN)) prefetch_unit(
     .CacheWriteData(CacheWriteData),
     .CacheWriteFunct3(CacheWriteFunct3),
     .CacheWriteDone(CacheWriteDone),
-    .MemReadReq(ReadReq),
+    .MemReadReq(RcReadReq),
     .MemReadAddr(ReadAddr),
     .MemReadDone(ReadDone),
     .MemReadLine(ReadLine),
-    .MemWriteReq(WriteReq),
-    .MemWriteAddr(WriteAddr),
-    .MemWriteData(WriteData),
-    .MemWriteFunct3(WriteFunct3),
-    .MemWriteDone(WriteDone)
+    .MemWriteReq(RcWriteReq),
+    .MemWriteAddr(RcWriteAddr),
+    .MemWriteData(RcWriteData),
+    .MemWriteFunct3(RcWriteFunct3),
+    .MemWriteDone(RcWriteDone)
 );
+
+assign ReadReq = RcReadReq && WbufEmpty;   // a load miss waits for the buffer to empty
+
+generate
+    if(WBUF_EN == 1) begin : wbuf_on
+       write_buffer #(.WBUF_DEPTH(4)) wbuf(
+                    .clk(clk),
+                    .rst(rst),
+                    .Bypass(RmwActiveM && WbufEmpty),   // rmw needs to wait until the buffer empties to prevent deadlock
+                    .WriteReqIn(RcWriteReq),
+                    .WriteAddrIn(RcWriteAddr),
+                    .WriteDataIn(RcWriteData),
+                    .WriteFunct3In(RcWriteFunct3),
+                    .WriteDoneIn(RcWriteDone),
+                    .WriteReqOut(WriteReq),
+                    .WriteAddrOut(WriteAddr),
+                    .WriteDataOut(WriteData),
+                    .WriteFunct3Out(WriteFunct3),
+                    .WriteDoneOut(WriteDone),
+                    .WbufEmpty(WbufEmpty),
+                    .WbufFull(WbufFull)
+       );
+    end
+    else begin : wbuf_off
+        assign WriteReq = RcWriteReq;
+        assign WriteAddr = RcWriteAddr;
+        assign WriteData = RcWriteData;
+        assign WriteFunct3 = RcWriteFunct3;
+        assign RcWriteDone = WriteDone;
+        assign WbufEmpty = 1'b1;     // write buffer is always empty so ReadReq can take place normally
+        assign WbufFull = 1'b0;
+    end
+endgenerate
 
 mem_wb mw_pipeline_reg(
     .clk(clk),
