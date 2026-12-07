@@ -76,7 +76,7 @@ protected:
         EXPECT_FALSE(top->ReadReq);
     }
 
-    // both cores request together: `first` must win, then the other is served
+    // both cores request together: 'first' must win, then the other is served
     void tieAndDrain(int first)
     {
         int second = 1 - first;
@@ -231,7 +231,7 @@ TEST_F(ArbiterTest, RoundRobinAlternates)
     }
 }
 
-// 6. A granted core keeps the link until its Done, even with the other waiting
+// 6. A granted core keeps the link until its done, even with the other waiting
 TEST_F(ArbiterTest, GrantHeldUntilDone)
 {
     raiseRead(0, A0);
@@ -284,7 +284,7 @@ TEST_F(ArbiterTest, LockHoldsAcrossReadGapWrite)
     top->WriteData0 = 0x55;
     top->WriteFunct30 = 2;
     top->eval();
-    EXPECT_TRUE(top->WriteReq);          // core 0 still holds the link
+    EXPECT_TRUE(top->WriteReq);          // core0 still holds the link
     EXPECT_EQ(top->WriteAddr, 0x80u);
     EXPECT_FALSE(top->ReadReq);
     top->WriteDone = 1;
@@ -356,4 +356,9 @@ TEST_F(ArbiterTest, ResetMidTransaction)
     top->eval();
     EXPECT_FALSE(top->ReadDone0);
     EXPECT_TRUE(top->ReadDone1);
+}
+
+int main(int argc, char **argv){
+    testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
