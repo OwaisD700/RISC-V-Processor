@@ -1,161 +1,126 @@
-<center>
+# Team 16 · RISC-V processor
 
-## EIE2 Instruction Set Architecture & Compiler (IAC)
+We built a single-cycle RV32I processor in SystemVerilog and developed it into a five-stage pipeline with forwarding, hazard detection and branch recovery. The pipeline incorporates a two-way set-associative write-through data cache and a 16-entry branch target buffer.
 
----
-## Lab 4 - A Reduced RISC-V CPU
+We extended the processor with an instruction cache, L2 cache, prefetcher, write buffer, return address stack and gshare branch predictor. The design also supports all eight RV32M operations, a custom histogram instruction (`binc`) and dual-core execution with shared memory.
 
-**_Peter Cheung, V2.0 - 12 Nov 2026_**
+In the [dual-core test](repo/tb/asm/amo_counter.s), both cores incremented a shared counter 100 times each, producing the expected final count of **200**.
+## Processor versions
 
----
+| Processor | Source | Supplied tests | F1 simulation | Reference PDF |
+| --- | --- | --- | --- | --- |
+| Single-cycle RV32I | [single-cycle-v1](https://github.com/rchak07/Team16/tree/single-cycle-v1) | 5/5 passed | Passed | Evidence pending |
+| Five-stage pipeline with cache and predictor | [pipelined-cache-predictor](https://github.com/rchak07/Team16/tree/pipelined-cache-predictor) | 5/5 passed | Passed | Evidence pending |
+| Extended processor | [main at f170dda](https://github.com/rchak07/Team16/tree/f170dda7d27081de1c5cc873ba02a4d8565b6756) | 5/5 passed | Passed | Evidence pending |
 
-</center>
+The single-cycle processor was verified using the [updated F1 testbench](repo/tb/tests/verify.cpp) with its original RTL and assembly. The extended processor was tested with its default single-core configuration and also passed all [37 individual RV32I instruction tests](repo/tb/tests/top-instructions_tb.cpp).
 
-## Objectives
-By the end of this experiment, you should be able to:
-* Form a team of four members and get to know each other
-* As a team, pick a repo master and create a team Github repo with its initial structure
-* Pull and push from the repo
-* Understand the tasks required for Lab 4 as a Team
-* Allocate responsibility for each member according to the task partitioning given to you in this instruction
-* Complete the design of the Reduced RISC-V to execute the program provided
-  
-<br>
+## Running the tests
 
-___
+### Requirements
 
-## Know your team members
-___
+- Verilator (tested with 5.052)
+- GNU Make
+- C++17 compiler
+- GoogleTest with accessible headers and libraries
+- GNU `riscv64-unknown-elf` binutils
 
-Working as a team with other people, some of them you may not know well, is a challenge. It is often much easier to work on your own.  You are required to work as a team because:
+Run the following commands from the repository root using a fresh checkout of the extended processor.
 
-1. The coursework for this module is too big for one person to complete.
-2. You learn much more from each other provided that the "stronger" student is prepare to teach the "weaker" student - both will benefit provided that those need help are willing to admit and ask, and those who can help are willing.
-3. GitHub was created mainly to provide a collaboration tool.  You will be forced to learn how to use Git and GitHub, which is part of the educational goals of this module.
-4. It may improve your social skills.
-   
->Introduce yourself to each other by doing a 5 minutes each one-on-one chat. This will take only 15 minutes, but it is important to do this at this stage.
+### Processor verification
 
-<br>
-
-___
-
-## Set up GitHub Repository for the Team
-
-___
-
->Choose among the Team a Repo Master, who is reponsible to create the repo and  make sure that all other team member learn how to do it themselves if needed. All members should also learn how to branch, pull, push and commit to the repo.  Discuss among yourself an initial structure of the repo and a set of common practices that your Team should follow. 
-
-You can find a very helpful guide on how to set up your repo in GitHub [here](https://docs.github.com/en/get-started/quickstart/create-a-repo "How to create a repo").
-
-The Repo Master should now create a repo for the team with a name that **ends** in the team number, which is provided by me in the Teams List (e.g. `Team29` or `RISC-V-Team5`)
-
-The Repo Master must then give permission to all team members AND ME (also the TAs if you want), so that every member can access the repo, and I can see what your team is doing.  I will be checking on the progress of all teams by the end of next week on Lab 4.
-
-A starting repo is available in the [`repo`](repo) folder. You may copy the files over, or start
-from scratch. If you decide to start from scratch, your repo must be able to run our integration
-tests from a single script, like the [`doit.sh`](repo/tb/doit.sh) script.
-
-___
-
-<p align="center">FINAL TEAM PROJECT ASSESSMENT WILL INCLUDE A CHECK ON HOW OFTEN  </p>
-<p align="center">YOU COMMIT TO THE  REPO AS EVIDENCE OF AN INDIVIDUAL'S CONTRIBUTION. </p>
-
-___
-## The Reduced RISC-V Specification
-___
-
-Your team's task for Lab 4 is to design a *__SINGLE CYCLE__* CPU that executes two (or three) RISC-V instructions.  To verify that your design works, the CPU should execute the simple assembly language program below (see [`program.S`](repo/tb/asm/program.S)): <br><br>
-
-<p align="center"> <img src="images/code1.jpg" /> </p> <br>
-
-This program performs the same function as the simple 8-bit binary counter you designed in Lab 1 (i.e. counter.sv).  Note that this uses ONLY two instructions: "addi" and "bne". It demonstrates how "reduced" the RISC-V ISA is!  However, this also makes the assembly program hard to read and understand. One can translate these instructions to pseudoinstructions, which makes the program much easier to read. (I used the online assembler [here](https://riscvasm.lucasteske.dev/) to do this). The equivalent asssembly code with pseudoinstructions is:
-
-<p align="center"> <img src="images/pseudo.jpg" /> </p><BR>
-
-> Each student should take one addi and one bne instruction, and check you fully understand why the instruction is mapped to this machine code. (See Lecture 6 slide 7.)
-
-
-___
-
-## The Microarchitecture of the Reduced RISC-V CPU
-___
-
-To help you progress quickly, here is the top-level block diagram for this CPU.  Note the following:
-1. This is a *__single cycle__* design meaning that on each rising edge of the clock, one instruction is executed.
-2. The program memory must be asynchronous - meaning that as soon as the Program Counter (PC) changes, the instruction will appear at the program memory output.  You should modify Lab 2 memory block (you may use RAM or ROM here) so that it is asynchronous.  You can preload the memory with the machine code program from a file.
-3. Only two components here are clocked: the PC Register that maintains the program counter and the Register File.  The two READ ports of the register file should also be asychronous and the WRITE port of the Register File must be synchronous.
-4. The thick verticle blue bar shows how the 32-bit instructions is split into fields to drive the different modules. It is NOT a component.
-5. The entire CPU only has three I/O ports shown in RED: clock signal _clk_, _rst_ and the contents of the a0 register (directly from the Register File). This allows us to bring this register content to the outside directly.
-6. The Sign-extension Unit takes the relevant fields from the instruction and composes the immediate operand depending on the instruction.
-7. The Control Unit is not clocked and decodes the instruction to provide control signals to various modules.
-<br><br>
-
-<p align="center"> <img src="images/microarchitecture.jpg" /> </p><br>
-
->Discuss among yourselves why the WRITE port of the Register File must be synchronous to the clock signal.
-
-___
-
-## Divide the task into individual components
-
-___
-
-In a team project, there is always a danger that a team member is too keen and able, and wanting so much the team to succeed that they "hog" the project and do everything.  Or a team member is trying to do as little as possible and just be a passenger.  Therefore, the task in this Lab is divided into four separate components as shaded blocks, one for each team member as followings:
-1. Program Counter and related adders.
-2. The Register File, ALU and the related [MUX](repo/rtl/mux.sv).
-3. The Control Unit, the Sign-extension Unit and the instruction memory.
-4. The testbench and verification of the whole design working via gtkWave and Vbuddy (where appropriate).
-
-If you are doing verification, please read this guide: 
-[`verification.md`](verification.md)
-
->Discuss and agree among yourselves who does what.  
->Complete the Lab 4 Team's Survey [here](https://forms.office.com/r/n2zeXxxvaJ "Survey").  Only ONE survey per team.
-
-<br>
-
-___
-
-## Define interfaces for all modules
-
-___
-
->Each member should define the interface signals of the modules for which they are responsible. The test person should create a test plan. 
-<br>
-
-The block diagram shown above has no style convention. You may wish to follow
-the diagram exactly, or use a style convention. I recommend the one [here](
-https://www.systemverilog.io/verification/styleguide/). Please keep the names
-of the signals the same (e.g. `RegWrite` could be `reg_write`).
-This allows TAs and myself to help you debug your design easier without having to discover your naming convention.
-
-<br>
-
-___
-
-## Stretched Goal
-
-___
-
->If your team have time, you can modify your design to include the "lw" instruction.  You will need to change the microarchitecture to add a block of data memory (separate from program memory), into which you store a single cycle of sine coefficents. Replace line 7 of the program with:
-
-```brainfuck
-      lw    a0, 0(a1)
+```bash
+cd repo/tb
+VFLAGS="-Wno-SIMILARNAME -CFLAGS -std=c++17" bash doit.sh tests/verify.cpp
 ```
 
-This is the implementation of the Lab 2 sinewave generator using RISC-V instructions!
+The expected result is **6/6 tests passed**, covering the five supplied programs and the F1 starting lights.
 
-___
+| Test | Expected result in `a0` |
+| --- | ---: |
+| ADDI and BNE | 254 |
+| LI and ADD | 1000 |
+| LBU and SB | 300 |
+| JAL and RET | 53 |
+| Gaussian PDF checksum | 15363 |
 
-## Deliverables
+### F1 starting lights
 
-___
+To rerun the [F1 program](repo/tb/asm/f1.s) independently after the verification command:
 
-Note that Lab 4 is designed to be a formative assessment exercise.  The deliverables here are designed to help you learn and to self-assess how you and your team are doing.  Your team's UTA tutor will  provide informal feedback to you during Lab Sessions.  **This will NOT contribute towards the final coursework marks**.
+```bash
+test_out/obj_dir/Vdut --gtest_filter=CpuTestbench.TestF1
+```
 
->On the repo for your team, you should create a Lab4 branch which will NOT be your final project branch, but just for this lab. It should contain:
->1. A README.md that show evidences of the CPU working properly with the program. 
->2. A short narrative to state the challenges you encountered as a team. 
->3. Comments about any design decisions you made that are not obvious.
->4. A reflection on what you might do differently if you were to start again.
+The lights illuminate sequentially, clear simultaneously and repeat. The program uses a delay subroutine called through `JAL`.
+
+### Additional verification
+
+Run the following from `repo/tb`.
+
+```bash
+# 37 individual RV32I instruction tests
+VFLAGS="-Wno-SIMILARNAME -CFLAGS -std=c++17" bash doit.sh tests/top-instructions_tb.cpp
+
+# Dual-core atomic counter test
+VFLAGS="-Wno-SIMILARNAME -CFLAGS -std=c++17 -GN_CORES=2" bash doit.sh optional/top-dualcore_tb.cpp
+
+# RV32M arithmetic benchmarks
+bash run_m_benchmark.sh
+
+# Custom histogram instruction benchmarks
+sh benchmark_binc.sh
+```
+
+### Vbuddy demonstrations
+
+Set the serial port in `vbuddy.cfg` and run the following from `repo/tb`.
+
+```bash
+./f1_vbuddy.sh
+./pdf_vbuddy.sh gaussian
+./pdf_vbuddy.sh triangle
+```
+
+The [reference PDF program](repo/tb/reference/Reference_Prog.md) groups 8-bit samples into 256 histogram bins and outputs the distribution through register `a0` for display on Vbuddy.
+
+## Team contributions and results
+
+### A · Ahsan Chaudhary — Instruction set and pipeline control
+
+Ahsan extended the instruction decoder and immediate generator to support the RV32I instruction set. For the pipelined processor, he implemented hazard detection, branch misprediction recovery and the preservation of forwarded operands during memory stalls.
+
+Further contributions included `amoadd.w` decoding for atomic memory operations, all eight RV32M arithmetic operations and a custom `binc` instruction to accelerate histogram construction. He also [cross-tested the instruction cache, L2 cache and dashboard counters](repo/tb/integration/d-cross-tests.md).
+
+#### Performance results
+
+| Benchmark | Baseline cycles | Extended cycles | Cycle reduction |
+| --- | ---: | ---: | ---: |
+| Multiplication | 77 | 9 | 88.31% |
+| Division | 301 | 42 | 86.05% |
+| Gaussian histogram | 256,300 | 210,211 | 17.98% |
+| Triangle histogram | 651,442 | 533,230 | 18.15% |
+
+The [RV32M benchmarks](repo/tb/run_m_benchmark.sh) compare software arithmetic routines against their hardware equivalents using identical operands. Multiplication achieved an 8.56× speedup and division achieved a 7.17× speedup.
+
+The [histogram benchmarks](repo/tb/benchmark_binc.sh) reduced the inner loop from eight instructions to five using `binc`. All 256 histogram bins matched the reference results for both datasets.
+
+Cycle counts measure complete program execution from reset release until `a0` first reaches the expected result. The histogram measurements were taken with the write buffer disabled. With the write buffer enabled, the [original implementation performed better](docs/plan/phase3/README.md#evidence-we-will-show) because `binc` stores bypass the buffer.
+
+### B · Raunak Chakraborty — Datapath and integration
+
+<br><br><br>
+
+### C · Owais — Memory and branch prediction
+
+<br><br><br>
+
+### D · Ilyas Ourida — Caches, verification and Vbuddy
+
+<br><br><br>
+
+## Submission documents
+
+- [Personal statements](personal-statements/)
+- [Team AI declaration](ai-declaration/README.md)
+- [RTL file authors](repo/rtl/README.md)
