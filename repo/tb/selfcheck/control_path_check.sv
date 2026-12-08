@@ -6,13 +6,16 @@
 // (verilator --binary --timing --top-module control_path_check --Mdir "$build/obj" -y repo/rtl -y "$build" repo/tb/selfcheck/control_path_check.sv && "$build/obj/Vcontrol_path_check")
 
 module control_path_check;
-  logic [6:0] op;
+  logic [6:0] op, funct7;
+  logic AmoD;
   logic [2:0] funct3, ImmSrc, oldImmSrc;
   logic funct7b5, RegWrite, ALUSrc, ALUSrcA, MemWrite, MemRead, Branch, Jump, Jalr;
   logic oldRegWrite, oldALUSrc, oldALUSrcA, oldMemWrite;
   logic [1:0] ResultSrc, oldResultSrc, oldPCSrc;
   logic [3:0] ALUControl, oldALUControl;
 
+  assign funct7 = {1'b0, funct7b5, 5'b0};
+  logic MulDivD, BincD;
   control_unit decoder (.*);
   phase1_control old_decoder (
     .BranchTaken(1'b1), .RegWrite(oldRegWrite), .ALUSrc(oldALUSrc),
@@ -25,7 +28,10 @@ module control_path_check;
   logic [1:0] ForwardAE, ForwardBE;
   logic StallF, StallD, StallE, StallM, FlushD, FlushE, FlushW;
 
-  hazard_unit hazard (.MispredictE(injectedMispredict), .*);
+  logic ICacheBusyF, DivBusyE, FlushM;
+  assign ICacheBusyF = 1'b0;
+  assign DivBusyE = 1'b0;
+  hazard_unit hazard (.MispredictE(injectedMispredict), .RmwBusyM(1'b0), .*);
 
   logic BranchE, JumpE, JalrE, BranchTakenE, PredTakenE;
   logic [31:0] ALUResultE, PCTargetE, PCPlus4E, PredTargetE;
@@ -46,6 +52,12 @@ module control_path_check;
     for (int i = 0; i < (1 << 11); i++) begin
       {op, funct3, funct7b5} = 11'(i);
       #1;
+      if (op == 7'h2f && funct3 == 3'b010 && funct7[6:2] == 0) begin
+        if (!AmoD || !RegWrite || !MemRead || !MemWrite || ResultSrc != 2'b01)
+          $fatal(1, "AMOADD.W decode mismatch");
+        continue;
+      end
+      if (AmoD) $fatal(1, "Unexpected AMO decode");
       if ({RegWrite, ALUSrc, ALUSrcA, ImmSrc, MemWrite, ResultSrc, ALUControl} !=
           {oldRegWrite, oldALUSrc, oldALUSrcA, oldImmSrc, oldMemWrite, oldResultSrc, oldALUControl})
         $fatal(1, "Retained decode mismatch: op=%h funct3=%h bit30=%b", op, funct3, funct7b5);

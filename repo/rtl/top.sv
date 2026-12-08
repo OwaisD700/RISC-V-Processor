@@ -1,5 +1,13 @@
 module top #(
-    parameter DATA_WIDTH = 32
+    parameter DATA_WIDTH = 32,
+    parameter ICACHE_EN = 0,
+    parameter bit M_EN = 0, BINC_EN = 0,
+    parameter L2_EN = 0,
+    parameter PREFETCH_EN = 0,
+    parameter WBUF_EN = 0,
+    parameter N_CORES = 1,
+    parameter RAS_EN = 0,
+    parameter GSHARE_EN = 0
 ) (
     input   logic clk,
     // rst is async in pc_top but sync in state registers
@@ -12,417 +20,186 @@ module top #(
     output  logic [DATA_WIDTH-1:0] a0   
 );
 
-// Fetch Stage Wires
-logic [31:0] PCF, PCPlus4F, InstrF;
-logic PredTakenF;
-logic [31:0] PredTargetF;
-logic TakenE;
-/* verilator lint_off UNUSED */
-logic [31:0] TargetE;
-/* verilator lint_on UNUSED */
-logic UpdateEn;
-
-// Hazard/Redirect wires
-logic StallF, StallD, FlushD;
-logic MispredictE;
-logic [31:0] RedirectPCE;
-logic StallE, FlushE;
-logic [1:0] ForwardAE, ForwardBE;
-logic StallM, FlushW;
-logic MemBusyM;
-
-
-
-// Decode Stage Wires
-
-// outputs of if_id
-logic [31:0] InstrD, PCD, PCPlus4D;
-logic PredTakenD;
-logic [31:0] PredTargetD;
-
-// instruction fields
-logic [4:0] Rs1D, Rs2D, RdD;
-logic [2:0] funct3D;
-assign Rs1D = InstrD[19:15];
-assign Rs2D = InstrD[24:20];
-assign RdD = InstrD[11:7];
-assign funct3D = InstrD[14:12];
-
-// register file and sign extend outputs
-logic [31:0] RD1D, RD2D, ImmExtD;
-
-// control unit outputs
-logic RegWriteD, MemWriteD, MemReadD;
-logic [1:0] ResultSrcD;
-logic [3:0] ALUControlD;
-logic ALUSrcD, ALUSrcAD;
-logic [2:0] ImmSrcD;
-logic BranchD, JumpD, JalrD;
-
-// Execute Stage
-
-// outputs of id_ex: control
-logic RegWriteE, MemWriteE, MemReadE;
-logic [1:0] ResultSrcE;
-logic [3:0] ALUControlE;
-logic ALUSrcE, ALUSrcAE;
-logic BranchE, JumpE, JalrE;
-
-// outputs of id_ex: data
-logic [31:0] RD1E, RD2E, ImmExtE, PCE, PCPlus4E;
-logic [4:0] Rs1E, Rs2E, RdE;
-logic [2:0] funct3E;
-logic PredTakenE;
-logic [31:0] PredTargetE;
-
-// forwarding and operand 
-logic [31:0] ForwardedAE;  // forwarded RD1 (before the ALUSrcA mux)
-logic [31:0] WriteDataE;  // forwarded RD2 (store data, branch unit, ALUSrc mux)
-logic [31:0] SrcAE, SrcBE;
-
-// ALU, results and branch logic
-logic [31:0] ALUResultE, ExecResultE;
-logic [31:0] PCTargetE;
-logic BranchTakenE;
-
-// Memory Stage
-logic RegWriteM, MemWriteM, MemReadM;
-logic [31:0] ExecResultM, WriteDataM, ReadDataM;
-logic [4:0] RdM;
-logic [2:0] funct3M;
-
-// Write-Back Stage
-logic RegWriteW, MemReadW;
-logic [31:0] ExecResultW, ReadDataW, ResultW;
-logic [4:0] RdW;
-
-
-// Fetch Stage Instantiation
-pc_top #(.WIDTH(32)) pc_reg(
-    .clk(clk),
-    .rst(rst),
-    .en(~StallF),
-    .Mispredict(MispredictE),
-    .RedirectPC(RedirectPCE),
-    .PredTaken(PredTakenF),
-    .PredTarget(PredTargetF),
-    .PC(PCF),
-    .PCPlus4(PCPlus4F)
-);
-
-instr_mem imem(
-    .A(PCF),
-    .RD(InstrF)
-);
-
-branch_predictor predictor(
-    .clk(clk),
-    .rst(rst),
-    .PCF(PCF),
-    .PredTakenF(PredTakenF),
-    .PredTargetF(PredTargetF),
-    .UpdateEn(UpdateEn),
-    .UpdatePC(PCE), 
-    .UpdateTaken(TakenE), 
-    .UpdateTarget(PCTargetE)
-);
-
-if_id fd_pipeline_reg(
-    .clk(clk),
-    .rst(rst),
-    .en(~StallD),
-    .clr(FlushD),
-    .InstrF(InstrF),
-    .PCF(PCF),
-    .PCPlus4F(PCPlus4F),
-    .PredTakenF(PredTakenF),
-    .PredTargetF(PredTargetF),
-    .InstrD(InstrD),
-    .PCD(PCD),
-    .PCPlus4D(PCPlus4D),
-    .PredTakenD(PredTakenD),
-    .PredTargetD(PredTargetD)
-);
-
-// Decode Stage Instantiation
-control_unit control(
-    .RegWrite(RegWriteD),
-    .ALUControl(ALUControlD),
-    .ALUSrc(ALUSrcD),
-    .ImmSrc(ImmSrcD),
-    .ALUSrcA(ALUSrcAD),
-    .MemWrite(MemWriteD),
-    .ResultSrc(ResultSrcD),
-    .op(InstrD[6:0]),
-    .funct3(InstrD[14:12]),
-    .funct7b5(InstrD[30]),
-    .MemRead(MemReadD),
-    .Branch(BranchD),
-    .Jump(JumpD),
-    .Jalr(JalrD)
-);
-
-sign_ext signext(
-    .Instr(InstrD),
-    .ImmSrc(ImmSrcD),
-    .ImmExt(ImmExtD)
-);
-
-regfile #(.DATA_WIDTH(32), .ADDR_WIDTH(5)) rf(
-    .A1(Rs1D),
-    .A2(Rs2D),
-    .A3(RdW),
-    .WD3(ResultW),
-    .WE3(RegWriteW),
-    .clk(clk),
-    .RD1(RD1D),
-    .RD2(RD2D),
-    .a0(a0)
-);
-
-id_ex de_pipeline_reg(
-    .clk(clk),
-    .rst(rst),
-    .en(~StallE),
-    .clr(FlushE),
-    .RD1D(RD1D),
-    .RD2D(RD2D),
-    .ImmExtD(ImmExtD),
-    .PCD(PCD),
-    .PCPlus4D(PCPlus4D),
-    .Rs1D(Rs1D),
-    .Rs2D(Rs2D),
-    .RdD(RdD),
-    .funct3D(funct3D),
-    .PredTakenD(PredTakenD),
-    .PredTargetD(PredTargetD),
-    .RegWriteD(RegWriteD),
-    .ResultSrcD(ResultSrcD),
-    .MemWriteD(MemWriteD),
-    .MemReadD(MemReadD),
-    .ALUControlD(ALUControlD),
-    .ALUSrcD(ALUSrcD),
-    .ALUSrcAD(ALUSrcAD),
-    .BranchD(BranchD),
-    .JumpD(JumpD),
-    .JalrD(JalrD),
-    .RD1E(RD1E),
-    .RD2E(RD2E),
-    .ImmExtE(ImmExtE),
-    .PCE(PCE),
-    .PCPlus4E(PCPlus4E),
-    .Rs1E(Rs1E),
-    .Rs2E(Rs2E),
-    .RdE(RdE),
-    .funct3E(funct3E),
-    .PredTakenE(PredTakenE),
-    .PredTargetE(PredTargetE),
-    .RegWriteE(RegWriteE),
-    .ResultSrcE(ResultSrcE),
-    .MemWriteE(MemWriteE),
-    .MemReadE(MemReadE),
-    .ALUControlE(ALUControlE),
-    .ALUSrcE(ALUSrcE),
-    .ALUSrcAE(ALUSrcAE),
-    .BranchE(BranchE),
-    .JumpE(JumpE),
-    .JalrE(JalrE)
-);
-
-
-// Execute Stage Instantiation
-
-mux4 #(.DATA_WIDTH(32)) fwd_a_mux(
-    .in0(RD1E),
-    .in1(ResultW),
-    .in2(ExecResultM),
-    .in3(32'b0),
-    .sel(ForwardAE),
-    .out(ForwardedAE)
-);
-
-mux4 #(.DATA_WIDTH(32)) fwd_b_mux(
-    .in0(RD2E),
-    .in1(ResultW),
-    .in2(ExecResultM),
-    .in3(32'b0),
-    .sel(ForwardBE),
-    .out(WriteDataE)
-);
-
-mux #(.DATA_WIDTH(32)) alu_src_a_mux(
-    .in0(ForwardedAE),
-    .in1(PCE),
-    .sel(ALUSrcAE),
-    .out(SrcAE)
-);
-
-mux #(.DATA_WIDTH(32)) alu_src_b_mux(
-    .in0(WriteDataE),
-    .in1(ImmExtE),
-    .sel(ALUSrcE),
-    .out(SrcBE)
-);
-
-/* verilator lint_off PINCONNECTEMPTY */
-alu #(.DATA_WIDTH(32)) alu_unit(
-    .SrcA(SrcAE),
-    .SrcB(SrcBE),
-    .ALUControl(ALUControlE),
-    .ALUResult(ALUResultE),
-    .Zero()
-);
-/* verilator lint_on PINCONNECTEMPTY */
-
-mux4 #(.DATA_WIDTH(32)) execresult_mux(
-    .in0(ALUResultE),
-    .in1(ALUResultE),
-    .in2(PCPlus4E),
-    .in3(ImmExtE),
-    .sel(ResultSrcE),
-    .out(ExecResultE)
-);
-    
-branch_unit branch(
-    .RD1(ForwardedAE),
-    .RD2(WriteDataE),
-    .funct3(funct3E),
-    .BranchTaken(BranchTakenE)
-);
-
-redirect_unit redirect(
-    .BranchE(BranchE),
-    .JumpE(JumpE),
-    .JalrE(JalrE),
-    .BranchTakenE(BranchTakenE),
-    .ALUResultE(ALUResultE),
-    .PCTargetE(PCTargetE),
-    .PCPlus4E(PCPlus4E),
-    .PredTakenE(PredTakenE),
-    .PredTargetE(PredTargetE),
-    .MemBusyM(MemBusyM),
-    .TakenE(TakenE),
-    .TargetE(TargetE),
-    .MispredictE(MispredictE),
-    .RedirectPCE(RedirectPCE),
-    .UpdateEn(UpdateEn)
-);
-
-ex_mem em_pipeline_reg(
-    .clk(clk),
-    .rst(rst),
-    .en(~StallM),
-    .RegWriteE(RegWriteE),
-    .MemWriteE(MemWriteE),
-    .MemReadE(MemReadE),
-    .ExecResultE(ExecResultE),
-    .WriteDataE(WriteDataE),
-    .RdE(RdE),
-    .funct3E(funct3E),
-    .RegWriteM(RegWriteM),
-    .MemWriteM(MemWriteM),
-    .MemReadM(MemReadM),
-    .ExecResultM(ExecResultM),
-    .WriteDataM(WriteDataM),
-    .RdM(RdM),
-    .funct3M(funct3M)
-);
-
-assign PCTargetE = PCE + ImmExtE;
-
-// Memory Stage Instantiation
-
-// cache <-> main_mem wires
-logic ReadReq, ReadDone, WriteReq, WriteDone;
+// lower link: what the L2 / main_mem below listens to (the benchmark reads these by name)
+logic ReadReq /* verilator public_flat_rd */;
+logic ReadDone /* verilator public_flat_rd */;
+logic WriteReq /* verilator public_flat_rd */;
+logic WriteDone /* verilator public_flat_rd */;
 logic [31:0] ReadAddr, WriteAddr, WriteData;
 logic [127:0] ReadLine;
 logic [2:0] WriteFunct3;
 
-data_cache cache_unit(
+// core 0's own link
+logic ReadReq0, WriteReq0, ReadDone0, WriteDone0;
+logic [31:0] ReadAddr0, WriteAddr0, WriteData0;
+logic [127:0] ReadLine0;
+logic [2:0] WriteFunct30;
+
+// core 0's Lock; only the arbiter uses it
+/* verilator lint_off UNUSED */
+logic Lock0;
+/* verilator lint_on UNUSED */
+
+core #(.HART_ID(0), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN), .RAS_EN(RAS_EN), .GSHARE_EN(GSHARE_EN)) core0(
     .clk(clk),
     .rst(rst),
-    .MemRead(MemReadM),
-    .MemWrite(MemWriteM),
-    .A(ExecResultM),
-    .WD(WriteDataM),
-    .funct3(funct3M),
-    .RD(ReadDataM),
-    .MemBusy(MemBusyM),
-    .ReadReq(ReadReq),
-    .ReadAddr(ReadAddr),
-    .ReadDone(ReadDone),
-    .ReadLine(ReadLine),
-    .WriteReq(WriteReq),
-    .WriteAddr(WriteAddr),
-    .WriteData(WriteData),
-    .WriteFunct3(WriteFunct3),
-    .WriteDone(WriteDone)
+    .trigger(trigger),
+    .ReadDone(ReadDone0),
+    .ReadLine(ReadLine0),
+    .WriteDone(WriteDone0),
+    .ReadAddr(ReadAddr0),
+    .ReadReq(ReadReq0),
+    .WriteReq(WriteReq0),
+    .WriteAddr(WriteAddr0),
+    .WriteData(WriteData0),
+    .WriteFunct3(WriteFunct30),
+    .a0(a0),
+    .Lock(Lock0)
 );
 
-main_mem main_mem_unit(
-    .clk(clk),
-    .rst(rst),
-    .ReadReq(ReadReq),
-    .ReadAddr(ReadAddr),
-    .ReadDone(ReadDone),
-    .ReadLine(ReadLine),
-    .WriteReq(WriteReq),
-    .WriteAddr(WriteAddr),
-    .WriteData(WriteData),
-    .WriteFunct3(WriteFunct3),
-    .WriteDone(WriteDone)
-);
+generate
+    if(N_CORES == 1) begin : single_core
+        assign ReadReq = ReadReq0;
+        assign ReadAddr = ReadAddr0;
+        assign WriteReq = WriteReq0;
+        assign WriteAddr = WriteAddr0;
+        assign WriteData = WriteData0;
+        assign WriteFunct3 = WriteFunct30;
+        assign ReadDone0 = ReadDone;
+        assign ReadLine0 = ReadLine;
+        assign WriteDone0 = WriteDone;
+    end
+    else begin : dual_core
+        // core 1's own link
+        logic ReadReq1, WriteReq1, ReadDone1, WriteDone1;
+        logic [31:0] ReadAddr1, WriteAddr1, WriteData1;
+        logic [127:0] ReadLine1;
+        logic [2:0] WriteFunct31;
+        logic Lock1;
+        /* verilator lint_off UNUSED */
+        logic [31:0] a01;
+        /* verilator lint_on UNUSED */
+        core #(.HART_ID(1), .ICACHE_EN(ICACHE_EN), .M_EN(M_EN), .BINC_EN(BINC_EN), .UNCACHED_EN(N_CORES == 2), .PREFETCH_EN(PREFETCH_EN), .WBUF_EN(WBUF_EN), .RAS_EN(RAS_EN), .GSHARE_EN(GSHARE_EN)) core1(
+            .clk(clk),
+            .rst(rst),
+            .trigger(trigger),
+            .ReadDone(ReadDone1),
+            .ReadLine(ReadLine1),
+            .WriteDone(WriteDone1),
+            .ReadAddr(ReadAddr1),
+            .ReadReq(ReadReq1),
+            .WriteReq(WriteReq1),
+            .WriteAddr(WriteAddr1),
+            .WriteData(WriteData1),
+            .WriteFunct3(WriteFunct31),
+            .a0(a01),
+            .Lock(Lock1)
+        );
+        arbiter arb(
+            .clk(clk),
+            .rst(rst),
 
-mem_wb mw_pipeline_reg(
-    .clk(clk),
-    .rst(rst),
-    .en(1'b1),
-    .clr(FlushW),
-    .RegWriteM(RegWriteM),
-    .MemReadM(MemReadM),
-    .ExecResultM(ExecResultM),
-    .ReadDataM(ReadDataM),
-    .RdM(RdM),
-    .RegWriteW(RegWriteW),
-    .MemReadW(MemReadW),
-    .ExecResultW(ExecResultW),
-    .ReadDataW(ReadDataW),
-    .RdW(RdW)
-);
+            // Core 0
+            .Lock0(Lock0),
+            .ReadAddr0(ReadAddr0),
+            .WriteAddr0(WriteAddr0),
+            .WriteData0(WriteData0),
+            .WriteFunct30(WriteFunct30),
+            .ReadReq0(ReadReq0),
+            .WriteReq0(WriteReq0),
+            .WriteDone0(WriteDone0),
+            .ReadDone0(ReadDone0),
+            .ReadLine0(ReadLine0),
 
-// Write-back Stage Instantiation
+            // Core 1
+            .Lock1(Lock1),
+            .ReadAddr1(ReadAddr1),
+            .WriteAddr1(WriteAddr1),
+            .WriteData1(WriteData1),
+            .WriteFunct31(WriteFunct31),
+            .ReadReq1(ReadReq1),
+            .WriteReq1(WriteReq1),
+            .WriteDone1(WriteDone1),
+            .ReadDone1(ReadDone1),
+            .ReadLine1(ReadLine1),
 
-mux #(.DATA_WIDTH(32)) result_mux(
-    .in0(ExecResultW),
-    .in1(ReadDataW),   
-    .sel(MemReadW),
-    .out(ResultW)
-);
+            // main_mem
+            .ReadReq(ReadReq),
+            .WriteReq(WriteReq),
+            .ReadAddr(ReadAddr),
+            .WriteAddr(WriteAddr),
+            .WriteData(WriteData),
+            .WriteFunct3(WriteFunct3),
+            .ReadDone(ReadDone),
+            .WriteDone(WriteDone),
+            .ReadLine(ReadLine)
+        );
+    end
+endgenerate
 
-// Hazard Unit Instantiation
+generate
+    if (L2_EN == 1) begin : l2_on
+        // the L2 sits between the core and main_mem
+        logic MainReadReq, MainReadDone, MainWriteReq, MainWriteDone;
+        logic [31:0] MainReadAddr, MainWriteAddr, MainWriteData;
+        logic [127:0] MainReadLine;
+        logic [2:0] MainWriteFunct3;
+        /* verilator lint_off UNUSED */
+        logic L2Hit; // read by the dashboard
+        /* verilator lint_on UNUSED */
 
-hazard_unit hazard(
-    .Rs1D(Rs1D),
-    .Rs2D(Rs2D),
-    .Rs1E(Rs1E),
-    .Rs2E(Rs2E),
-    .RdE(RdE),
-    .MemReadE(MemReadE),
-    .RdM(RdM),
-    .RegWriteM(RegWriteM),
-    .RdW(RdW),
-    .RegWriteW(RegWriteW),
-    .MispredictE(MispredictE),
-    .MemBusyM(MemBusyM),
-    .ForwardAE(ForwardAE),
-    .ForwardBE(ForwardBE),
-    .StallF(StallF),
-    .StallD(StallD),
-    .StallE(StallE),
-    .StallM(StallM),
-    .FlushD(FlushD),
-    .FlushE(FlushE),
-    .FlushW(FlushW)
-);
+        l2_cache l2(
+            .clk(clk),
+            .rst(rst),
+            .ReadReq(ReadReq),
+            .ReadAddr(ReadAddr),
+            .ReadDone(ReadDone),
+            .ReadLine(ReadLine),
+            .WriteReq(WriteReq),
+            .WriteAddr(WriteAddr),
+            .WriteData(WriteData),
+            .WriteFunct3(WriteFunct3),
+            .WriteDone(WriteDone),
+            .L2Hit(L2Hit),
+            .MainReadReq(MainReadReq),
+            .MainReadAddr(MainReadAddr),
+            .MainReadDone(MainReadDone),
+            .MainReadLine(MainReadLine),
+            .MainWriteReq(MainWriteReq),
+            .MainWriteAddr(MainWriteAddr),
+            .MainWriteData(MainWriteData),
+            .MainWriteFunct3(MainWriteFunct3),
+            .MainWriteDone(MainWriteDone)
+        );
+
+        main_mem main_mem_unit(
+            .clk(clk),
+            .rst(rst),
+            .ReadAddr(MainReadAddr),
+            .ReadReq(MainReadReq),
+            .WriteReq(MainWriteReq),
+            .WriteAddr(MainWriteAddr),
+            .WriteData(MainWriteData),
+            .WriteFunct3(MainWriteFunct3),
+            .ReadDone(MainReadDone),
+            .ReadLine(MainReadLine),
+            .WriteDone(MainWriteDone)
+        );
+    end else begin : l2_off
+        main_mem main_mem_unit(
+            .clk(clk),
+            .rst(rst),
+            .ReadAddr(ReadAddr),
+            .ReadReq(ReadReq),
+            .WriteReq(WriteReq),
+            .WriteAddr(WriteAddr),
+            .WriteData(WriteData),
+            .WriteFunct3(WriteFunct3),
+            .ReadDone(ReadDone),
+            .ReadLine(ReadLine),
+            .WriteDone(WriteDone)
+        );
+    end
+endgenerate
 
 endmodule

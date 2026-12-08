@@ -1,6 +1,5 @@
 /*
  *  Verifies the EX/MEM stage register against the cases in stage_regs_cases.md
- *  (no clr: this register is never flushed)
  */
 
 #include "testbench.h"
@@ -15,6 +14,7 @@ protected:
         top->clk = 0;
         top->rst = 0;
         top->en = 1;
+        top->clr = 0;
         setInputs(0, 0);
 
         // start from a reset register
@@ -26,9 +26,11 @@ protected:
     // a different value on every input (on = 1 or 0 for the control bits)
     void setInputs(uint32_t base, int on)
     {
+        top->MulDivE = on;
         top->RegWriteE = on;
         top->MemWriteE = on;
         top->MemReadE = on;
+        top->AmoE = on;
         top->ExecResultE = base + 1;
         top->WriteDataE = base + 2;
         top->RdE = on ? 3 : 6;
@@ -38,9 +40,11 @@ protected:
     // outputs hold the values setInputs gave
     void checkOutputs(uint32_t base, int on)
     {
+        EXPECT_EQ(top->MulDivM, on);
         EXPECT_EQ(top->RegWriteM, on);
         EXPECT_EQ(top->MemWriteM, on);
         EXPECT_EQ(top->MemReadM, on);
+        EXPECT_EQ(top->AmoM, on);
         EXPECT_EQ(top->ExecResultM, base + 1);
         EXPECT_EQ(top->WriteDataM, base + 2);
         EXPECT_EQ(top->RdM, on ? 3 : 6);
@@ -50,9 +54,11 @@ protected:
     // every output 0
     void checkCleared()
     {
+        EXPECT_EQ(top->MulDivM, 0);
         EXPECT_EQ(top->RegWriteM, 0);
         EXPECT_EQ(top->MemWriteM, 0);
         EXPECT_EQ(top->MemReadM, 0);
+        EXPECT_EQ(top->AmoM, 0);
         EXPECT_EQ(top->ExecResultM, 0u);
         EXPECT_EQ(top->WriteDataM, 0u);
         EXPECT_EQ(top->RdM, 0);
@@ -87,6 +93,14 @@ TEST_F(ExMemTestbench, ResetTest)
     setInputs(0x100, 1);
     runSimulation(1);
     top->rst = 1;
+    runSimulation(1);
+    checkCleared();
+}
+TEST_F(ExMemTestbench, DivideInjectsBubble)
+{
+    setInputs(0x100, 1);
+    runSimulation(1);
+    top->clr = 1;
     runSimulation(1);
     checkCleared();
 }
