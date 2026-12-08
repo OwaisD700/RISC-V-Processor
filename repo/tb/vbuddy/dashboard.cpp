@@ -45,7 +45,7 @@ int main(int argc, char **argv, char **env)
         if (!top->rootp->top__DOT__core0__DOT__MemBusyM && (top->rootp->top__DOT__core0__DOT__RegWriteE || top->rootp->top__DOT__core0__DOT__MemWriteE || top->rootp->top__DOT__core0__DOT__BranchE))
             instrs++;
         // a load finishes when it isn't waiting for a line
-        if (top->rootp->top__DOT__core0__DOT__MemReadM && !top->rootp->top__DOT__ReadReq)
+        if (top->rootp->top__DOT__core0__DOT__MemReadM && !top->rootp->top__DOT__core0__DOT__RcReadReq)
             loads++;
         // one line fetched = one miss
         if (top->rootp->top__DOT__ReadDone)
