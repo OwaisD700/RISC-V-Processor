@@ -9,9 +9,9 @@ In the [dual-core test](repo/tb/asm/amo_counter.s), both cores incremented a sha
 
 | Processor | Source | Supplied tests | F1 simulation | Reference PDF |
 | --- | --- | --- | --- | --- |
-| Single-cycle RV32I | [single-cycle-v1](https://github.com/rchak07/Team16/tree/single-cycle-v1) | 5/5 passed | Passed | Evidence pending |
-| Five-stage pipeline with cache and predictor | [pipelined-cache-predictor](https://github.com/rchak07/Team16/tree/pipelined-cache-predictor) | 5/5 passed | Passed | Evidence pending |
-| Extended processor | [main at f170dda](https://github.com/rchak07/Team16/tree/f170dda7d27081de1c5cc873ba02a4d8565b6756) | 5/5 passed | Passed | Evidence pending |
+| Single-cycle RV32I | [single-cycle-v1](https://github.com/rchak07/Team16/tree/single-cycle-v1) | 5/5 passed | Passed ([video](repo/tb/evidence/f1-single-cycle.mp4)) | [Video](repo/tb/evidence/pdf-gaussian-single-cycle.mp4) |
+| Five-stage pipeline with cache and predictor | [pipelined-cache-predictor](https://github.com/rchak07/Team16/tree/pipelined-cache-predictor) | 5/5 passed | Passed ([video](repo/tb/evidence/f1-pipelined.mp4)) | [Video](repo/tb/evidence/pdf-gaussian-pipelined.mp4) |
+| Extended processor | [main at f170dda](https://github.com/rchak07/Team16/tree/f170dda7d27081de1c5cc873ba02a4d8565b6756) | 5/5 passed | Passed ([video](repo/tb/evidence/f1-main.mp4)) | [Video](repo/tb/evidence/pdf-gaussian-main.mp4) |
 
 The single-cycle processor was verified using the [updated F1 testbench](repo/tb/tests/verify.cpp) with its original RTL and assembly. The extended processor was tested with its default single-core configuration and also passed all [37 individual RV32I instruction tests](repo/tb/tests/top-instructions_tb.cpp).
 
@@ -80,6 +80,8 @@ Set the serial port in `vbuddy.cfg` and run the following from `repo/tb`.
 ./f1_vbuddy.sh
 ./pdf_vbuddy.sh gaussian
 ./pdf_vbuddy.sh triangle
+./dashboard.sh gaussian
+./dashboard.sh gaussian "-GWBUF_EN=1"
 ```
 
 The [reference PDF program](repo/tb/reference/Reference_Prog.md) groups 8-bit samples into 256 histogram bins and outputs the distribution through register `a0` for display on Vbuddy.
@@ -117,7 +119,21 @@ Cycle counts measure complete program execution from reset release until `a0` fi
 
 ### D · Ilyas Ourida — Caches, verification and Vbuddy
 
-<br><br><br>
+Ilyas designed and wrote the two-way set-associative, write-through data cache with LRU replacement, and added an instruction cache and an L2 cache. Each new cache sits behind a parameter that defaults to off (`ICACHE_EN`, `L2_EN`), and all CPU tests pass with each one off and on. In Phase 1 he wrote the ALU, register file and branch unit, and he tested parts of packages A and B.
+
+He wrote the [benchmark](repo/tb/tests/top-benchmark_tb.cpp) used for most of the team's cycle measurements, and three Vbuddy testbenches: the F1 lights, the PDF plot and a live dashboard showing CPI, data cache hit rate and mispredictions. The Vbuddy videos for all three processor versions are in [repo/tb/evidence](repo/tb/evidence/).
+
+#### Performance results
+
+| Feature | Benchmark | Baseline cycles | With feature | Cycle reduction |
+| --- | --- | ---: | ---: | ---: |
+| Data cache | Gaussian, memory latency 6 | 498,041 | 288,041 | 42.17% |
+| L2 cache | Conflict program, memory latency 6 | 248 | 164 | 33.87% |
+| L2 cache | Conflict program, memory latency 12 | 392 | 182 | 53.57% |
+
+The data cache was measured on the pipelined processor before the branch predictor was added, with a 96.8% hit rate on Gaussian. The L2 rows use Ahsan's [conflict program](repo/tb/integration/d-cross-tests.md), which reads three addresses that clash in the L1 but fit in the L2. On the PDF programs every miss is the first use of a line, so the L2 saves only about 270 cycles at latency 12. With a 6-cycle instruction memory, the instruction cache keeps Gaussian within 36 cycles of a perfect instruction memory (256,336 against 256,300).
+
+To compare any feature off and on, run `./demo.sh ICACHE_EN` from `repo/tb`. It also accepts `L2_EN`, `PREFETCH_EN`, `WBUF_EN`, `RAS_EN` and `GSHARE_EN`.
 
 ## Submission documents
 
