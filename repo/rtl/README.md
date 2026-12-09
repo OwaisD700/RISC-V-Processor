@@ -8,7 +8,16 @@ Who wrote each module or file in this folder, by team member.
 
 ### B · Raunak Chakraborty
 
-<br><br><br>
+| File | Contribution |
+| --- | --- |
+| [`write_buffer.sv`](write_buffer.sv) | Sole author. 4-entry FIFO write buffer with early store acknowledge and a bypass for `amoadd.w` (`WBUF_EN`) |
+| [`instr_mem.sv`](instr_mem.sv) | Sole author. Phase 1 instruction memory: 4 KB at `0xBFC00000`, byte-addressed, loads `program.hex` |
+| [`if_id.sv`](if_id.sv), [`id_ex.sv`](id_ex.sv), [`ex_mem.sv`](ex_mem.sv), [`mem_wb.sv`](mem_wb.sv) | Sole author. Pipeline stage registers, with enable and flush where each stage needs them |
+| [`pc_top.sv`](pc_top.sv), [`mux4.sv`](mux4.sv) | Original author. PC register with reset and a 4-input next-PC mux (reworked by Owais for the pipeline) |
+| [`core.sv`](core.sv), [`top.sv`](top.sv) | Pipelined top with all five stages and the hazard and redirect units, then the core/top split, the dual-core build (`N_CORES`), `amoadd.w` routing and the write buffer wiring (`WBUF_EN`) |
+| [`regfile.sv`](regfile.sv) | Write bypass for a same-cycle read after write, and `x4` reset to `HART_ID` (original by Ilyas) |
+| [`data_cache.sv`](data_cache.sv) | Added the uncached window for shared flags, `UNCACHED_WINDOW` (original by Ilyas) |
+
 
 ### C · Owais Darwesh
 
