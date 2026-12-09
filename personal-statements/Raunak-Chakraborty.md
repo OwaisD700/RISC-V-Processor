@@ -31,7 +31,7 @@ In Phase 1 my package was C: the PC module, instruction memory, first top-level 
  
    Proof: Commits 7c79389, dc60bd5, e45cf93; Pull Requests #66, #69
  
-6. **Tests for the Phase 3 parts.** With Claude's help: the arbiter (9 tests), the prefetcher's refill controller (8 tests with it on, a pass-through test with it off), the RAS (6) and gshare (3), plus x4 = HART_ID in the register file test, each run with its switch on and off. [Confirm before submitting: I broke the RAS and gshare on purpose and the tests caught both.]
+6. **Tests for the Phase 3 parts.** The arbiter (9 tests), the prefetcher's refill controller (8 tests with it on, a pass-through test with it off), the RAS (6) and gshare (3), plus x4 = HART_ID in the register file test, each run with its switch on and off. [Confirm before submitting: I broke the RAS and gshare on purpose and the tests caught both.]
  
    Proof: Commits aa761cc, 8f267a9, e83925f, 8d3982c, 804563a; Pull Requests #70, #71, #76
  
