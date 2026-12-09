@@ -113,9 +113,23 @@ Cycle counts measure complete program execution from reset release until `a0` fi
 
 <br><br><br>
 
-### C · Owais — Memory and branch prediction
+### C · Owais Darwesh — Project planning, memory and branch prediction
 
-<br><br><br>
+Owais planned and coordinated the project, writing the team plan for each phase ([Phase 1](docs/plan/README.md), [Phase 2](docs/plan/phase2/README.md), [Phase 3](docs/plan/phase3/README.md)), which split the processor into four packages and assigned each one to a team member. The plans also fixed the [interfaces](docs/plan/phase3/interfaces.md) between packages, set the gates and deadlines the team worked to, and set up a rotation in which every package was tested by another member. Owais organised the team meetings, tracked progress against each gate and led the choice of extension features for the final phase.
+
+Alongside the planning, Owais built the memory side of the pipeline and the branch prediction: the slow main memory (`main_mem`, with a `LATENCY` parameter), the refill controller between the data cache and memory, the `pc_top` rework for pipelined fetch and a 16-entry branch target buffer with 2-bit counters. For the extended processor Owais added the round-robin arbiter that lets both cores share memory, a next-line prefetcher, a 4-entry return address stack and a gshare option, each behind a parameter that defaults to off (`PREFETCH_EN`, `RAS_EN`, `GSHARE_EN`). For the Lab 4 CPU Owais wrote the control unit (`addi`, `bne`) and the sign extension block and unit-tested the ALU and register file. In Phase 1 Owais wrote the data memory and integrated packages A, B and C into the single-cycle `top.sv`, and later tested Ahsan's hazard unit and RV32M operations through the pipeline ([hazard programs](repo/tb/tests/top-hazards_tb.cpp), [edge cases](repo/tb/asm/m_edge.s)).
+
+#### Performance results
+
+| Feature | Benchmark | Baseline cycles | With feature | Cycle reduction |
+| --- | --- | ---: | ---: | ---: |
+| Branch predictor | `1_addi_bne` | 1,278 | 772 | 39.59% |
+| Branch predictor | Gaussian | 288,041 | 256,309 | 11.02% |
+| Branch predictor | Triangle | 731,265 | 651,451 | 10.91% |
+| Prefetcher | Gaussian | 256,309 | 252,579 | 1.46% |
+| Prefetcher | Triangle | 651,451 | 641,732 | 1.49% |
+
+All rows use memory latency 6 and were [measured in the order the features were merged](docs/plan/phase3/README.md#evidence-we-will-show). The predictor removes most of the two-cycle taken-branch penalty, bringing `1_addi_bne` close to the single-cycle processor's 766 cycles. The return address stack cut mispredictions on both PDF programs from 14 to 12, because subroutine returns are now predicted instead of always mispredicting.
 
 ### D · Ilyas Ourida — Caches, verification and Vbuddy
 
