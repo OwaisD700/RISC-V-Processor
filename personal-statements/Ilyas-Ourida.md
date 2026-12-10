@@ -56,7 +56,7 @@ In Phase 1 my package was B: the ALU, the register file, the branch unit and the
 
     Proof: Commit [42af742](https://github.com/rchak07/Team16/commit/42af742)
 
-4. Designed the instruction cache to hold its request address during a redirect. My case table showed that if a mispredict changed the PC in the middle of a miss, the cache would otherwise fetch the wrong line. Holding the address means it always finishes the line it started.
+4. Designed the instruction cache to hold its request address during a redirect. My case table included the case where a mispredict changed the PC in the middle of a miss, the cache would otherwise fetch the wrong line. Holding the address means it always finishes the line it started.
 
     Proof: Commit [13e1509](https://github.com/rchak07/Team16/commit/13e1509)
 
@@ -99,3 +99,11 @@ In Phase 1 my package was B: the ALU, the register file, the branch unit and the
 2. I would stop the dashboard counting once the pdf is built, the same point the PDF testbench uses to start plotting. The CPI on the display would then be for building the pdf only, not pulled down by the display loop afterwards.
 
 3. I would agree one Verilator version for the whole team on day one, and build every testbench with each switch on, not just the default. Both the version and the switches change which wire names survive, and catching that early would have saved time at the end.
+
+## Use of AI
+
+I used Claude throughout the project to help with learning, code review, implementation, testing and documentation. My full declaration is in the [team AI declaration](../ai-declaration/README.md). In short:
+
+1. **Documentation.** Claude drafted this statement and my README section from my notes, and suggested wording for some of my commit messages. I chose what went in, rewrote parts and checked every claim against my commits.
+
+2. **Modules and tests.** I wrote the ALU, register file, branch unit and data cache. Claude reviewed them, which is how the two errors in Mistakes and fixes were caught. Claude built the instruction cache and L2 from my design, mostly from my data cache code, plus the slow instruction memory and starting code for the instruction cache's wiring and stall logic. I designed and fully specified every test. Claude turned my specifications into code for some of them, listed in the team declaration, and I wrote the rest. Claude also tweaked my drafts of the `binc` benchmark file, `demo.sh` and the dashboard's `.vlt` file to be syntactically correct.
