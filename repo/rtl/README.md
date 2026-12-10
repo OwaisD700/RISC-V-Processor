@@ -34,6 +34,16 @@ Who wrote each module or file in this folder, by team member.
 
 ### D · Ilyas Ourida
 
-<br><br><br>
+| File | Contribution |
+| --- | --- |
+| [`alu.sv`](alu.sv) | Sole author. All 10 ALU operations, started in Lab 4 |
+| [`branch_unit.sv`](branch_unit.sv) | Sole author. One `BranchTaken` signal for all 6 branches |
+| [`regfile.sv`](regfile.sv) | Original author (Lab 4): 2 reads, 1 write, `x0` always 0 (write bypass and `HART_ID` added by Raunak) |
+| [`data_cache.sv`](data_cache.sv) | Original author. 2-way set-associative, write-through data cache with LRU replacement (uncached window added by Raunak) |
+| [`instr_cache.sv`](instr_cache.sv) | Read-only instruction cache behind `ICACHE_EN`, built with Claude from my design and case tables, mostly from my data cache code |
+| [`instr_mem_slow.sv`](instr_mem_slow.sv) | Instruction memory with a delay, so the instruction cache has something to hide, built with Claude |
+| [`l2_cache.sv`](l2_cache.sv) | 16 KB 2-way L2 cache behind `L2_EN`, built with Claude from my data cache code; I fixed its reset style |
+| [`hazard_unit.sv`](hazard_unit.sv) | Added the instruction cache stall and flush, built with Claude to my design (original by Ahsan) |
+| [`core.sv`](core.sv), [`top.sv`](top.sv) | Wired in the instruction cache (from Claude's starting code) and the L2 behind their switches |
 
 [Back to the team README](../../README.md#submission-documents)

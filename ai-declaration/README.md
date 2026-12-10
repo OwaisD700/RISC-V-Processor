@@ -21,6 +21,15 @@ Each member declares below how they used AI tools in this project and where.
 
 ### D · Ilyas Ourida
 
-<br><br><br>
+I used Claude throughout the project to help with learning, code review, implementation, testing and documentation.
+
+| Area | What I did | How Claude helped |
+| --- | --- | --- |
+| Learning | Applied these concepts when developing the processor | Explaining concepts such as caches, pipelining and Verilator and helping me understand the lab files |
+| ALU, register file, branch unit, data cache | Wrote the RTL, made corrections and tested the implementations | Reviewing my implementations, identifying potential errors and explaining corrections |
+| Instruction cache and L2 cache | Planned both from my data cache, wrote their case tables (which included a redirect during a miss that could fetch the wrong line, so the instruction cache holds its request address), decided how the instruction cache stalls, wired the L2 in, fixed its reset style, and tested both with each switch on and off | Built `instr_cache.sv` and `l2_cache.sv` from my design, mostly from my data cache code, plus `instr_mem_slow.sv` and starting code for the instruction cache's wiring and stall logic |
+| Tests | Designed and fully specified every test, wrote the other tests, and checked tests by breaking the designs on purpose, some with Claude's help | Turned my comprehensive test specifications into test code for the remaining tests: the other 18 per-instruction tests, data cache tests 6 to 14, three of the four stage register tests, the instruction cache, L2 and write buffer tests, and a draft of the two-core counter test |
+| Scripts and config | Drafted the scripts, integrated them, ran the benchmarks and collected the measurements | Tweaked my drafts of the `binc` benchmark file, `demo.sh` and the dashboard's `.vlt` file to be syntactically correct |
+| Documentation | Chose what went into my statement and README, rewrote parts and checked every claim against my commits | Drafted my personal statement and README section from my notes, and suggested wording for some of my commit messages |
 
 [Back to the team README](../README.md#submission-documents)
