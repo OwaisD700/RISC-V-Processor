@@ -111,7 +111,20 @@ Cycle counts measure complete program execution from reset release until `a0` fi
 
 ### B · Raunak Chakraborty — Datapath and integration
 
-<br><br><br>
+Raunak built the datapath and integrated the team's work into one processor. He wrote the PC module and instruction memory, then for the pipeline the four stage registers (IF/ID, ID/EX, EX/MEM, MEM/WB) and a register-file write bypass, and wired the five stages together with Ahsan's hazard and redirect units, the data cache and Owais's branch predictor.
+
+For the extended processor he split the top into a core and a top, added the dual-core build (`N_CORES`) with Owais's arbiter, routed `amoadd.w` through Ahsan's read-modify-write sequencer, and put shared flags in an uncached window in the data cache. He also designed the 4-entry write buffer (`WBUF_EN`), which sits between the refill controller and the arbiter and defaults to off, as every new feature does.
+
+He owned `top.sv` and `core.sv` and reviewed every pull request that touched them. He wrote the tests for the ALU and register file, `pc_top`, the branch predictor, the arbiter, the prefetcher, the return address stack and gshare, and kept the [interface document](docs/plan/phase3/interfaces.md) up to date. When a reverted merge left `main` missing the core split, he rebuilt `main` from the split branch and saved the earlier version as the branch `pipelined-cached`.
+
+#### Performance results
+
+| Feature | Benchmark | Baseline cycles | With feature | Cycle reduction |
+| --- | --- | ---: | ---: | ---: |
+| Write buffer | Gaussian | [baseline] | [with buffer] | 29% |
+| Write buffer and prefetcher | Gaussian | [baseline] | [with both] | 31% |
+
+The write buffer acknowledges a store early and drains it in the background, so the CPU no longer waits for memory on every store. Loads and `amoadd.w` wait for it to empty, so only stores speed up, which suits Gaussian, where stores caused most of the remaining slowdown. Run `./demo.sh WBUF_EN` from `repo/tb` to rerun the comparison.
 
 ### C · Owais Darwesh — Project planning, memory and branch prediction
 
