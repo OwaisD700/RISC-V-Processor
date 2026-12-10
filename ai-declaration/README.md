@@ -8,7 +8,11 @@ Each member declares below how they used AI tools in this project and where.
 
 ### B · Raunak Chakraborty
 
-<br><br><br>
+| Area | How AI was used |
+| --- | --- |
+| RTL | I used AI to help with the thinking of how I could build certain modules towards the latter stages of the project, when we were onto the extension tasks. In particular, within the `write-buffer` module, used to temporarily store the stores from cache into memory to speed up the processor, I used AI to think about how I could implement a fixed size FIFO data structure using pointers, which I eventually implemented. |
+| Tests | As I was testing other people's modules, I used AI to gain a quick high-level understanding of what they were trying to achieve before I started writing the testbench. After testing, I used AI to confirm whether I had exhaustively covered all the possible test cases. Had I missed something out, I immediately added the relevant test case and retested. |
+| Documentation | I mainly used AI to assist me with the formatting and also to double check that I hadn't left anything out when I was writing my statements. I also used it to keep track of all the aspects of the project I had worked on, to make it easier for me to write the statements when the time came. |
 
 ### C · Owais Darwesh
 
