@@ -103,7 +103,7 @@ Further contributions included `amoadd.w` decoding for atomic memory operations,
 | Gaussian histogram | 256,300 | 210,211 | 17.98% |
 | Triangle histogram | 651,442 | 533,230 | 18.15% |
 
-The [RV32M benchmarks](repo/tb/run_m_benchmark.sh) compare software arithmetic routines against their hardware equivalents using identical operands. Multiplication achieved an 8.56× speedup and division achieved a 7.17× speedup.
+In the [RV32M benchmarks](repo/tb/run_m_benchmark.sh), multiplying 12,345 by 987 took 77 simulated cycles with the software routine and 9 with `mul` (8.56× speedup). Dividing the product, 12,184,515, by 987 took 301 cycles in software and 42 with `div` (7.17× speedup).
 
 The [histogram benchmarks](repo/tb/benchmark_binc.sh) reduced the inner loop from eight instructions to five using `binc`. All 256 histogram bins matched the reference results for both datasets.
 
