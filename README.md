@@ -27,6 +27,8 @@ The single-cycle processor was verified using the [updated F1 testbench](repo/tb
 
 Run the following commands from the repository root using a fresh checkout of the extended processor.
 
+**Verilator 4.226.** This version does not recognise `-Wno-SIMILARNAME`. Omit that flag from the three `VFLAGS` commands below. Keep `-CFLAGS -std=c++17` in each command and `-GN_CORES=2` for the dual-core test.
+
 ### Processor verification
 
 ```bash
